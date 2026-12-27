@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>93 Grad Kaffeebar</title>
+<meta name="claude:search" content="Website einer erfundenen Kaffeebar namens 93 Grad, als Webdesign-Übung gebaut. Startseite mit animierten 3D-Bildern (Kaffee läuft in die Tasse, Lichtring spiegelt sich im Kaffee, Kameraflug aus dem Gradzeichen in einen Stadtplan mit Pin), Drehteller mit vier Getränken, Regler für die Brühtemperatur, Speisekarte zum Antippen mit Summe und Uhr mit Öffnungszeiten. Clean, futuristisch und edel in Weiß, Stahl und Kaffeebraun. Auch: Coffee Shop, Café-Homepage, Landingpage.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geologica:wght@200..500&display=swap">
+<style>
+/* 1. Farben. Regel dieser Seite: Farbe hat nur der Kaffee, alles andere ist Weiß und Stahl. Nur der Stadtplan hat zarte Töne für Wasser und Parks. */
+:root{
+  color-scheme:light dark;
+  --kaffee:#1c0a04; --crema:#e0a46c;
+  --bg:light-dark(#fff,#140d0a);
+  --ink:light-dark(#1a1210,#f5efeb);
+  --leise:light-dark(#69605c,#b5a9a2);
+  --linie:light-dark(#dedad8,#3a2f2a);
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+
+/* 2. Grundlagen. Eine Schrift: groß und dünn für Titel, normal für Text. */
+*{box-sizing:border-box;min-width:0}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:350 17px/1.6 Geologica,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,ul,dl,dd{margin:0;padding:0}
+ul{list-style:none}
+h1,h2{font-weight:200;line-height:1.06;letter-spacing:-.035em;text-wrap:balance}
+h1{font-size:clamp(42px,6vw,88px)}
+h2{font-size:clamp(34px,4.6vw,64px)}
+h3{font-size:21px;font-weight:400;line-height:1.3;letter-spacing:-.01em}
+a{color:inherit}
+img{display:block;width:100%;height:auto}
+:focus-visible{outline:2px solid currentColor;outline-offset:4px}
+.rand{padding-inline:max(20px,calc((100% - 1320px)/2),4vw)}
+.luft{padding-block:clamp(76px,11vw,168px)}
+
+/* 3. Start: das Bild füllt den Schirm, der Text liegt in der leeren Fläche */
+.start{position:relative;min-height:min(100svh,900px,62vw);display:flex;flex-direction:column;background:#ececeb;color:#1a1210;isolation:isolate}
+/* Bühne: hat immer das Seitenverhältnis des Bildes und füllt den Schirm. So passen alle Ebenen genau aufeinander. */
+.start{--v:1.66667;--x:.78;--y:.5;--sl:68.9%;--sb:2.2%;--so:0%;--sh:70%;--oben:0%;--unten:2%}
+.buehne{position:absolute;inset:0;z-index:-1;overflow:clip;container-type:size}
+.szene{position:absolute;--b:max(100cqw,100cqh*var(--v));width:var(--b);height:calc(var(--b)/var(--v));
+  left:calc((100cqw - var(--b))*var(--x));top:calc((100cqh - var(--b)/var(--v))*var(--y))}
+.szene>picture,.szene>picture img{position:absolute;inset:0;width:100%;height:100%}
+.ohne,.aus{visibility:hidden}
+
+/* Animation Start: Der Ring geht beim Laden an. Der Kaffee läuft beim Scrollen: --p ist 0 (oben) bis 1 (Tasse getroffen). */
+.start{--p:0}
+/* Das Startbild bleibt stehen, bis der Kaffee in der Tasse ist. --halt ist die Scrollstrecke dafür. */
+.auftakt{--halt:42svh}
+.js .auftakt::after{content:"";display:block;height:var(--halt)}
+.js .auftakt .start{position:sticky;top:0}
+.strahl{position:absolute;overflow:hidden;left:var(--sl);width:var(--sb);top:var(--so);height:var(--sh);visibility:hidden;
+  clip-path:inset(0 23% calc(100% - var(--oben) - (100% - var(--oben) - var(--unten))*var(--p)) round 0 0 99px 99px)}
+.strahl img{width:1600%;max-width:none;height:100%}
+.js .buehne{background:#8a8a89}.js .szene{opacity:0}
+.js .los .szene{opacity:1}
+.los .aus{visibility:visible;z-index:2;animation:weg .7s .15s ease-out both}
+.los .ohne{visibility:visible;opacity:calc((1 - var(--p))*12)}
+.los .strahl{visibility:visible;z-index:1}
+.los .strahl img{animation:fluss .8s steps(16) infinite}
+.los.pause .strahl img{animation-play-state:paused}
+@keyframes weg{to{opacity:0;visibility:hidden}}
+@keyframes fluss{to{transform:translateX(-100%)}}
+nav{display:flex;align-items:center;gap:0 32px;padding-block:16px}
+nav a{display:flex;align-items:center;min-height:44px;text-decoration:none;font-size:16px}
+nav a:not(.marke):hover{text-decoration:underline;text-underline-offset:6px;text-decoration-thickness:1px}
+.marke{font-size:30px;font-weight:300;letter-spacing:-.04em;margin-right:12px}
+.start .text{margin-block:auto;padding-block:32px 9vh}
+.start h1{max-width:8.2em}
+.start p{margin-top:24px;max-width:31ch;font-size:18px}
+.knopf{display:inline-flex;align-items:center;min-height:52px;margin-top:34px;padding:0 30px;border-radius:99px;background:#1a1210;color:#fff;text-decoration:none;transition:background .25s}
+.knopf:hover{background:#5a2814}
+
+/* 4. Getränke: vier Bilder ohne Lücke, wirken wie ein langes Regal */
+.kopf{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:24px;margin-bottom:clamp(36px,5vw,72px)}
+.kopf h2{max-width:12em}
+.pfeile{display:none;gap:10px}
+.pfeile button{width:48px;height:48px;border:1px solid var(--ink);border-radius:50%;background:none;color:inherit;cursor:pointer;display:grid;place-items:center}
+.pfeile svg{width:18px;fill:none;stroke:currentColor;stroke-width:1.5}
+.regal{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.regal::-webkit-scrollbar{display:none}
+.regal li{flex:0 0 25%;scroll-snap-align:start}
+.regal div{padding:22px 20px 0}
+.regal li:first-child div{padding-left:max(20px,4vw)}
+.regal h3{display:flex;justify-content:space-between;gap:12px}
+.regal p{margin-top:6px;max-width:30ch;color:var(--leise);font-size:16px}
+#getraenke{padding-bottom:clamp(76px,9vw,140px)}
+.regal dl{display:flex;gap:22px;margin-top:16px}
+.regal dt{font-size:15px;color:var(--leise)}
+.regal dd{font-size:21px;font-weight:300;letter-spacing:-.01em;white-space:nowrap}
+.regal li dl div{padding:0;display:flex;flex-direction:column-reverse}
+.wahl,.dreh canvas{display:none}
+
+/* Drehteller: Die Bühne bleibt stehen, während man scrollt. Jede Bildschirmlänge dreht den Teller ein Getränk weiter. */
+#getraenke.teller{padding-bottom:0}
+.teller .pfeile{display:none}
+.teller .dreh{height:calc(100svh + 3*80svh)}
+.teller .stand{position:sticky;top:0;height:100svh;min-height:560px;overflow:clip;background:#a5a5a4;color:#1a1210}
+.teller canvas{display:block;position:absolute;inset:0;width:100%;height:100%}
+.teller .regal{display:block;overflow:visible;position:absolute;inset:0}
+.teller .regal img{display:none}
+.teller .regal li{position:absolute;inset:0;visibility:hidden;opacity:0;transform:translateX(-40px);transition:opacity .3s,transform .5s cubic-bezier(.2,.7,.2,1),visibility 0s .3s}
+.teller .regal li.kommt{transform:translateX(40px)}
+.teller .regal li.da{visibility:visible;opacity:1;transform:none;transition-delay:.35s,.35s,0s}
+.teller .regal li>div{position:absolute;inset:0;padding:0 max(20px,calc((100% - 1320px)/2),4vw)}
+.teller .regal h3{position:absolute;left:max(20px,calc((100% - 1320px)/2),4vw);top:50%;translate:0 -100%;display:block;font-size:clamp(48px,6.4vw,104px);font-weight:200;line-height:.98;letter-spacing:-.045em;max-width:4.6em}
+.teller .regal h3 span{display:block;margin-top:.5em;font-size:.36em;letter-spacing:-.02em;font-weight:300}
+.teller .regal p{position:absolute;left:max(20px,calc((100% - 1320px)/2),4vw);top:calc(50% + 18px);margin:0;max-width:23ch;font-size:18px;color:#1a1210}
+.teller .regal dl{position:absolute;right:max(20px,calc((100% - 1320px)/2),4vw);top:50%;translate:0 -50%;margin:0;flex-direction:column;gap:26px;text-align:right}
+.teller .regal li dl div{padding:0}
+.teller .regal dt{color:#33251f}.teller .regal dd{font-size:clamp(30px,3vw,46px);font-weight:200;line-height:1.15;letter-spacing:-.03em}
+.teller .wahl{display:flex;position:absolute;left:0;right:0;bottom:22px;justify-content:center;gap:2px}
+.wahl button{width:48px;height:48px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:pointer;color:#1a1210}
+.wahl i{width:16px;height:16px;border:2px solid #1a1210;border-radius:50%;transition:background .3s,scale .3s}
+.wahl button[aria-current=true] i{background:#5a2814;border-color:#5a2814;scale:1.35}
+
+/* 5. Temperatur-Regler */
+.grad{position:relative;background:var(--kaffee);color:#fff;isolation:isolate;overflow:clip}
+.grad>img,.grad>canvas{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;object-position:70% 50%}
+.grad>canvas{opacity:0;transition:opacity .6s}.grad>canvas.an{opacity:1}
+.grad::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#1c0a04 35%,#1c0a04e0 40%,#1c0a0480 45%,#1c0a0400 54%)}
+.grad .feld{max-width:470px}
+.zahl{display:block;font-size:clamp(92px,12vw,176px);font-weight:200;line-height:1;letter-spacing:-.06em;margin:34px 0 10px -.04em;font-variant-numeric:tabular-nums}
+.grad label{display:block;margin-top:22px}
+input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:44px;margin:0;background:none;cursor:grab}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:linear-gradient(90deg,#ffffff59 30.8%,var(--crema) 30.8% 76.9%,#ffffff59 76.9%)}
+input[type=range]::-moz-range-track{height:2px;background:linear-gradient(90deg,#ffffff59 30.8%,var(--crema) 30.8% 76.9%,#ffffff59 76.9%)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:32px;height:32px;margin-top:-15px;border:0;border-radius:50%;background:linear-gradient(145deg,#fff,#a9a5a3);box-shadow:0 2px 10px #0009}
+input[type=range]::-moz-range-thumb{width:32px;height:32px;border:0;border-radius:50%;background:linear-gradient(145deg,#fff,#a9a5a3)}
+.grad output{display:block;min-height:112px}
+.grad output b{display:block;font-size:24px;font-weight:300;letter-spacing:-.015em;margin-bottom:4px}
+.grad output span{color:#e6dad4}
+.grad small{display:block;margin-top:14px;font-size:15px;color:#c9b8af}
+
+/* 6. Karte: Jeder Ring ist eine Tasse von oben. Antippen füllt sie. */
+.karte{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);gap:20px 6vw;align-items:start}
+.karte .links{position:sticky;top:40px}
+.karte .links p{margin-top:18px;max-width:28ch;color:var(--leise)}
+.reiter{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin-top:40px}
+.reiter button{min-height:48px;padding:0;border:0;background:none;color:var(--leise);cursor:pointer;font:200 clamp(24px,2.6vw,36px)/1.2 Geologica,"Helvetica Neue",Arial,sans-serif;letter-spacing:-.03em;transition:color .25s}
+.reiter button:hover,.reiter button[aria-pressed=true]{color:var(--ink)}
+.reiter i{position:absolute;left:0;bottom:0;height:2px;width:100px;transform-origin:0 0;background:var(--ink);transition:transform .45s cubic-bezier(.3,.8,.2,1);pointer-events:none}
+.liste li{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--linie);animation:rein .5s both cubic-bezier(.2,.7,.2,1);animation-delay:calc(var(--i)*45ms)}
+@keyframes rein{from{opacity:0;transform:translateY(16px)}}
+.liste .plus{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:0 20px;align-items:center;width:100%;padding:15px 0;border:0;background:none;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.liste b{display:block;font-size:clamp(21px,2.1vw,29px);font-weight:300;letter-spacing:-.025em;line-height:1.2}
+.liste small{font-size:15px;color:var(--leise)}
+.liste .preis{font-size:19px;font-weight:300;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tasse{position:relative;width:64px;height:64px;border-radius:50%;padding:4px;background:linear-gradient(145deg,#e6e4e3,#7d7977 42%,#f4f3f2 60%,#8f8b89);box-shadow:0 6px 14px -6px #0006}
+.tasse>span{display:block;position:relative;width:100%;height:100%;border-radius:50%;overflow:hidden;background:var(--bg)}
+.tasse em{position:absolute;inset:-1px;border-radius:50%;background:radial-gradient(circle at 36% 30%,#ffffff59,#fff0 38%),radial-gradient(circle,var(--f) 30%,color-mix(in srgb,var(--f) 72%,#000));scale:.2;transition:scale .6s cubic-bezier(.3,1.5,.5,1)}
+.plus:hover em{scale:.36}
+.an .tasse em{scale:1}
+.tasse strong{position:absolute;inset:0;display:grid;place-items:center;font-size:21px;font-weight:400;color:var(--z,#fff);opacity:0;transition:opacity .25s .1s}
+.an .tasse strong{opacity:1}
+.tasse u{position:absolute;inset:0;border-radius:50%;border:2px solid #fff;opacity:0;scale:.1}
+.tasse u.los{animation:kreis .7s ease-out}
+@keyframes kreis{from{opacity:.8;scale:.1}to{opacity:0;scale:1.05}}
+.minus{width:44px;height:44px;margin-right:-8px;padding:0;border:0;background:none;color:inherit;cursor:pointer;visibility:hidden;opacity:0;transition:opacity .25s}
+.minus svg{width:18px;margin:auto;stroke:currentColor;stroke-width:1.5}
+.an .minus{visibility:visible;opacity:1}
+.runde{position:sticky;bottom:16px;z-index:3;display:flex;align-items:center;gap:14px;width:fit-content;max-width:100%;margin:30px 0 0 auto;padding:9px 10px 9px 12px;border-radius:99px;background:var(--ink);color:var(--bg);box-shadow:0 14px 34px -12px #0008;visibility:hidden;opacity:0;transform:translateY(24px);transition:opacity .3s,transform .5s cubic-bezier(.3,1.4,.5,1),visibility 0s .3s}
+.runde.da{visibility:visible;opacity:1;transform:none;transition-delay:0s}
+.runde .tropf{display:flex;padding-left:12px}
+.runde .tropf i{width:30px;height:30px;margin-left:-12px;border-radius:50%;border:2px solid var(--ink);background:radial-gradient(circle at 36% 30%,#ffffff66,#fff0 40%),var(--f)}
+.runde b{font-size:21px;font-weight:300;font-variant-numeric:tabular-nums;white-space:nowrap}
+.runde span{white-space:nowrap}
+.runde button{min-height:44px;padding:0 18px;border:1px solid color-mix(in srgb,var(--bg) 45%,transparent);border-radius:99px;background:none;color:inherit;font:inherit;cursor:pointer}
+.hinweis{margin-top:30px;color:var(--leise);font-size:15px}
+
+/* 7. Stadtplan und Besuch */
+.ort{position:relative;--flug:230svh;--titel:1}
+.js .ort{height:calc(100svh + var(--flug))}
+.ort .blick{position:relative;height:100svh;min-height:480px;overflow:clip}
+.js .ort .blick{position:sticky;top:0}
+.ort canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.fertig canvas{cursor:grab}.fertig canvas:active{cursor:grabbing}
+.ort .titel{position:absolute;inset:0 0 auto;padding-top:clamp(30px,7svh,72px);pointer-events:none;opacity:var(--titel)}
+.ort .titel p{margin-top:12px;color:var(--leise);font-size:18px}
+.ort .tasten{position:absolute;right:max(20px,calc((100% - 1320px)/2),4vw);bottom:28px;display:grid;gap:8px;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.ort.fertig .tasten{opacity:1;visibility:visible}
+.ort .tasten button{display:grid;place-items:center;width:48px;height:48px;padding:0;border:1px solid var(--linie);border-radius:50%;background:var(--bg);color:var(--ink);cursor:pointer;transition:border-color .2s}
+.ort .tasten button:hover{border-color:var(--ink)}
+.ort svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round}
+.besuch{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:56px 7vw;align-items:center;background:var(--kaffee);color:#fff}
+.uhr{position:relative;width:min(100%,560px);margin-inline:auto}
+.uhr svg{display:block;width:100%;overflow:visible}
+.uhr circle{fill:none}
+.uhr .bogen circle{stroke:#ffdcb4;stroke-linecap:round;stroke-dasharray:0 1440;transition:stroke-dasharray 1.1s cubic-bezier(.4,0,.1,1),stroke-dashoffset 1.1s cubic-bezier(.4,0,.1,1)}
+.uhr text{fill:#cdbcb2;font-size:15px;text-anchor:middle;dominant-baseline:central}
+.uhr .mitte{position:absolute;inset:24%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px}
+.uhr .mitte b{font-size:clamp(30px,3.6vw,50px);font-weight:200;letter-spacing:-.04em;line-height:1.05}
+.uhr .mitte span{color:#e6dad4;font-variant-numeric:tabular-nums;text-wrap:balance}
+.tage{display:flex;justify-content:center;gap:clamp(2px,.6vw,8px);margin-top:26px}
+.tage button{width:46px;height:46px;padding:0;border:1px solid #0000;border-radius:50%;background:none;color:#e6dad4;font:inherit;cursor:pointer;transition:background .25s,color .25s}
+.tage button.heute{border-color:#ffffff66}
+.tage button:hover{background:#ffffff1f}
+.tage button[aria-pressed=true]{background:#fff;color:#1c0a04}
+.besuch address{margin:30px 0 24px;font-style:normal;font-size:clamp(23px,2.4vw,32px);font-weight:200;letter-spacing:-.025em;line-height:1.3}
+.wege{display:flex;gap:14px}
+.wege button{height:60px;padding:0 32px;border:0;border-radius:99px;background:#fff;color:#1c0a04;font:inherit;cursor:pointer;transition:background .25s}
+.wege button:hover{background:#ffdcb4}
+/* Die zwei Icons fahren erst nach dem Antippen neben dem Knopf aus */
+.wege a{transition:background .25s,opacity .3s,translate .5s cubic-bezier(.2,.9,.2,1),visibility .3s}
+.wege a+a{transition-delay:0s,.07s,.07s,0s}
+.wege [aria-expanded=false]~a{visibility:hidden;opacity:0;translate:-34px 0}
+.wege a{display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:#fff;color:#1c0a04}
+.wege a:hover{background:#ffdcb4}
+.wege svg{width:26px;height:26px;fill:currentColor}
+.wege a+a svg{translate:0 -1px}
+.besuch dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 32px;margin-top:48px}
+.besuch dt{color:#cdbcb2;font-size:15px}
+.besuch dd{font-variant-numeric:tabular-nums}
+footer{border-top:1px solid #ffffff24;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 32px;padding-block:28px;background:var(--kaffee);color:#e6dad4;font-size:15px}
+
+/* 8. Tablet und Handy */
+@media(max-width:1000px){
+  .regal li{flex-basis:42%}.regal li:first-child div{padding-left:20px}
+  .pfeile{display:flex}
+  .start p{max-width:22ch}
+  .start{min-height:max(450px,62vw)}.start{--x:.4}
+  .grad.luft{padding-top:52vw}
+  .grad>img,.grad>canvas,.grad::before{height:58vw;inset:0 0 auto}.grad>img{object-position:100% 50%}
+  .grad::before{background:linear-gradient(#1c0a0400 62%,#1c0a04 97%)}
+}
+@media(max-width:700px){
+  nav{gap:0 20px}.marke{margin-right:auto}
+  .start{min-height:max(684px,min(100svh,900px));--v:.490909;--x:.5;--y:1;--sl:48.148%;--sb:3.6111%;--so:44%;--sh:34%;--oben:7%;--unten:10%}
+  .start .text{margin-block:0;padding-block:18px 0}
+  .start p{margin-top:14px;font-size:17px;max-width:27ch}
+  .start .knopf{position:absolute;left:20px;right:20px;bottom:20px;justify-content:center;margin:0}
+  .regal li{flex-basis:80%}
+  .grad.luft{padding-top:84vw}
+  .grad>img,.grad>canvas,.grad::before{height:86vw}
+  .grad.luft{padding-bottom:76px}
+  .teller .regal h3{top:max(20px,3.4svh);translate:none;font-size:clamp(44px,14vw,60px);max-width:none;right:20px;display:flex;align-items:baseline;justify-content:space-between;gap:12px;letter-spacing:-.05em}
+  .teller .regal h3 span{margin:0;white-space:nowrap;font-size:22px}
+  .teller .regal h3.lang{font-size:clamp(34px,11vw,46px)}
+  .teller .regal p{top:20svh;max-width:27ch;font-size:17px}
+  .teller .regal dl{top:auto;bottom:22px;left:20px;right:20px;translate:none;flex-direction:row;justify-content:space-between;text-align:left;gap:12px}
+  .teller .regal dd{font-size:25px}
+  .teller .wahl{left:auto;right:4px;top:36%;bottom:auto;flex-direction:column}
+  .wahl i{width:13px;height:13px}
+  .karte,.besuch{grid-template-columns:minmax(0,1fr)}
+  .karte .links{position:static}
+  .reiter{flex-direction:row;gap:22px;margin-top:26px}
+  .liste .plus{grid-template-columns:56px minmax(0,1fr) auto;gap:0 14px;padding:13px 0}
+  .liste li{grid-template-columns:minmax(0,1fr) auto}.liste li .minus{display:none}.liste li.an .minus{display:block}
+  .tasse{width:56px;height:56px}
+  .runde{margin-inline:auto}
+  .besuch{gap:52px}
+  .tage button{width:44px;height:44px}
+  .ort{--flug:190svh}.ort .titel p{font-size:17px}.ort .tasten{bottom:20px}
+}
+@media(max-width:400px){.runde{gap:10px}.runde .tropf i:nth-last-child(n+4){display:none}}
+@media(max-width:380px){nav a:not(.marke){font-size:15px}nav{gap:0 14px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;scroll-behavior:auto!important}}
+</style>
+<script>if(!matchMedia('(prefers-reduced-motion:reduce)').matches)document.documentElement.classList.add('js')</script>
+</head>
+<body>
+
+<div class="auftakt" id="oben">
+<header class="start" id="start">
+  <div class="buehne">
+    <div class="szene">
+      <picture><source media="(max-width:700px)" srcset="bilder/start-hoch.jpg"><img src="bilder/start-quer.jpg" alt="Ein Strahl Kaffee fällt durch einen leuchtenden Stahlring in eine polierte Stahltasse"></picture>
+      <div class="strahl"><picture><source media="(max-width:700px)" srcset="bilder/fluss-hoch.jpg"><img src="bilder/fluss-quer.jpg" alt=""></picture></div>
+      <picture class="ohne"><source media="(max-width:700px)" srcset="bilder/ohne-hoch.jpg"><img src="bilder/ohne-quer.jpg" alt=""></picture>
+      <picture class="aus"><source media="(max-width:700px)" srcset="bilder/aus-hoch.jpg"><img src="bilder/aus-quer.jpg" alt=""></picture>
+    </div>
+  </div>
+  <nav class="rand" aria-label="Hauptmenü">
+    <a class="marke" href="#oben" aria-label="93 Grad, Startseite">93°</a>
+    <a href="#getraenke">Getränke</a><a href="#karte">Karte</a><a href="#besuch">Besuch</a>
+  </nav>
+  <div class="text rand">
+    <h1>Wir brühen bei genau 93 Grad.</h1>
+    <p>Eine kleine Kaffeebar mit eigener Röstung und viel Ruhe.</p>
+    <a class="knopf" href="#karte">Karte ansehen</a>
+  </div>
+</header>
+</div>
+
+<main>
+<section id="getraenke" class="luft">
+  <div class="kopf rand">
+    <h2>Vier Getränke, für die wir bekannt sind</h2>
+    <div class="pfeile">
+      <button type="button" id="zurueck" aria-label="Vorheriges Getränk"><svg viewBox="0 0 18 18"><path d="M11 3 5 9l6 6"/></svg></button>
+      <button type="button" id="weiter" aria-label="Nächstes Getränk"><svg viewBox="0 0 18 18"><path d="m7 3 6 6-6 6"/></svg></button>
+    </div>
+  </div>
+  <div class="dreh" id="dreh"><div class="stand">
+  <canvas id="tellerbild" aria-hidden="true"></canvas>
+  <ul class="regal" id="regal" tabindex="0" aria-label="Getränke">
+    <li><img src="bilder/espresso.jpg" width="900" height="1125" loading="lazy" alt="Espresso in einer Stahltasse"><div><h3>Espresso <span>2,80 €</span></h3><p>Klein und dicht, mit fester Crema.</p><dl><div><dt>Kaffee</dt><dd>18 g</dd></div><div><dt>in der Tasse</dt><dd>36 g</dd></div><div><dt>Durchlauf</dt><dd>28 s</dd></div></dl></div></li>
+    <li><img src="bilder/cappuccino.jpg" width="900" height="1125" loading="lazy" alt="Cappuccino in einer weißen Schale"><div><h3>Cappuccino <span>3,90 €</span></h3><p>Die Milch wird nie heißer als 60 Grad. So bleibt sie süß.</p><dl><div><dt>Kaffee</dt><dd>18 g</dd></div><div><dt>Milch</dt><dd>120 ml</dd></div><div><dt>warm</dt><dd>60°</dd></div></dl></div></li>
+    <li><img src="bilder/filter.jpg" width="900" height="1125" loading="lazy" alt="Filterkaffee in einer Glaskaraffe"><div><h3>Filterkaffee <span>4,20 €</span></h3><p>Von Hand aufgegossen, jede Woche eine andere Bohne.</p><dl><div><dt>Kaffee</dt><dd>15 g</dd></div><div><dt>Wasser</dt><dd>250 ml</dd></div><div><dt>Brühzeit</dt><dd>3 min</dd></div></dl></div></li>
+    <li><img src="bilder/tonic.jpg" width="900" height="1125" loading="lazy" alt="Espresso Tonic auf Eis im hohen Glas"><div><h3 class="lang">Espresso Tonic <span>4,90 €</span></h3><p>Kalt, herb und klar. Schmeckt auch im Winter.</p><dl><div><dt>Kaffee</dt><dd>18 g</dd></div><div><dt>Tonic</dt><dd>150 ml</dd></div><div><dt>Eiswürfel</dt><dd>5</dd></div></dl></div></li>
+  </ul>
+  <div class="wahl" id="wahl"></div>
+  </div></div>
+</section>
+
+<section class="grad luft rand" id="temperatur">
+  <img src="bilder/kaffee.jpg" alt="" loading="lazy">
+  <canvas id="welle" aria-hidden="true"></canvas>
+  <div class="feld">
+    <h2>Warum gerade 93?</h2>
+    <span class="zahl" id="zahl" aria-hidden="true">93°</span>
+    <output id="geschmack" for="regler"><b>Im Gleichgewicht</b><span>Süße, Säure und Bitterstoffe halten sich die Waage. Deshalb bleiben wir hier.</span></output>
+    <label for="regler">Zieh am Regler und lies, wie sich der Geschmack ändert.</label>
+    <input type="range" id="regler" min="86" max="99" value="93" step="1" aria-valuetext="93 Grad">
+    <small>Der helle Bereich von 90 bis 96 Grad gilt allgemein als gut zum Brühen. Die Beschreibungen sind vereinfacht.</small>
+  </div>
+</section>
+
+<section class="luft rand" id="karte">
+  <div class="karte">
+    <div class="links">
+      <h2>Was darf es sein?</h2>
+      <p>Tipp an, worauf du Lust hast. Die Summe rechnen wir mit.</p>
+      <div class="reiter" id="reiter" role="group" aria-label="Bereich der Karte"></div>
+    </div>
+    <div>
+      <ul class="liste" id="liste"></ul>
+      <p class="hinweis">Hafermilch kostet nichts extra. Fragen zu Allergenen beantworten wir an der Theke.</p>
+    </div>
+  </div>
+  <div class="runde" id="runde" role="status"></div>
+</section>
+
+<section class="ort" id="ort">
+  <div class="blick">
+    <canvas id="plan" role="img" aria-label="Stadtplan: Die 93 Grad Kaffeebar liegt an der Ringstraße 93, sieben Minuten zu Fuß vom Marktplatz"></canvas>
+    <div class="titel rand"><h2>Immer dem Ring nach</h2><p>Sieben Minuten zu Fuß vom Marktplatz</p></div>
+    <div class="tasten">
+      <button type="button" id="naeher" aria-label="Näher heran"><svg viewBox="0 0 20 20"><path d="M10 3v14M3 10h14"/></svg></button>
+      <button type="button" id="weiter2" aria-label="Weiter weg"><svg viewBox="0 0 20 20"><path d="M3 10h14"/></svg></button>
+      <button type="button" id="mitte" aria-label="Zurück zur Bar"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="5.5"/><path d="M10 1v3.5M10 15.500V19M1 10h3.500M15.500 10H19"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section class="luft rand besuch" id="besuch">
+  <div>
+    <div class="uhr" id="uhr">
+      <svg viewBox="0 0 400 400" aria-hidden="true">
+        <defs><linearGradient id="kugel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#8f8b89"/></linearGradient></defs>
+        <g id="striche" stroke="#fff"></g>
+        <g transform="rotate(90 200 200)">
+          <circle cx="200" cy="200" r="168" stroke="#ffffff26" stroke-width="2"/>
+          <g class="bogen" id="bogen">
+            <circle cx="200" cy="200" r="168" pathLength="1440" stroke-width="46" opacity=".05"/>
+            <circle cx="200" cy="200" r="168" pathLength="1440" stroke-width="30" opacity=".07"/>
+            <circle cx="200" cy="200" r="168" pathLength="1440" stroke-width="18" opacity=".16"/>
+            <circle cx="200" cy="200" r="168" pathLength="1440" stroke-width="8" style="stroke:#fff"/>
+          </g>
+        </g>
+        <g id="jetzt"><circle cx="200" cy="368" r="13" style="fill:url(#kugel);stroke:#1c0a04;stroke-width:4"/></g>
+        <text x="200" y="66">12</text><text x="336" y="200">18</text><text x="200" y="336">0</text><text x="64" y="200">6</text>
+      </svg>
+      <div class="mitte" id="status" role="status"><b></b><span></span></div>
+    </div>
+    <div class="tage" id="tage" role="group" aria-label="Wochentag wählen"></div>
+  </div>
+  <div>
+    <h2>Komm auf eine Tasse vorbei</h2>
+    <address>Ringstraße 93<br>12345 Musterstadt</address>
+    <!-- Echte Adresse: hier in beiden Links hinter destination= und daddr= eintragen -->
+    <div class="wege">
+      <button type="button" id="navi" aria-expanded="false">Navigieren</button>
+      <a href="https://www.google.com/maps/dir/?api=1&amp;destination=Ringstra%C3%9Fe%2093%2C%2012345%20Musterstadt" target="_blank" rel="noopener" title="Google Maps" aria-label="Mit Google Maps navigieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.527 4.799c1.212 2.608.937 5.678-.405 8.173-1.101 2.047-2.744 3.74-4.098 5.614-.619.858-1.244 1.75-1.669 2.727-.141.325-.263.658-.383.992-.121.333-.224.673-.34 1.008-.109.314-.236.684-.627.687h-.007c-.466-.001-.579-.53-.695-.887-.284-.874-.581-1.713-1.019-2.525-.51-.944-1.145-1.817-1.79-2.671L19.527 4.799zM8.545 7.705l-3.959 4.707c.724 1.54 1.821 2.863 2.871 4.18.247.31.494.622.737.936l4.984-5.925-.029.01c-1.741.601-3.691-.291-4.392-1.987a3.377 3.377 0 0 1-.209-.716c-.063-.437-.077-.761-.004-1.198l.001-.007zM5.492 3.149l-.003.004c-1.947 2.466-2.281 5.88-1.117 8.77l4.785-5.689-.058-.05-3.607-3.035zM14.661.436l-3.838 4.563a.295.295 0 0 1 .027-.01c1.6-.551 3.403.15 4.22 1.626.176.319.323.683.377 1.045.068.446.085.773.012 1.22l-.003.016 3.836-4.561A8.382 8.382 0 0 0 14.67.439l-.009-.003zM9.466 5.868L14.162.285l-.047-.012A8.31 8.31 0 0 0 11.986 0a8.439 8.439 0 0 0-6.169 2.766l-.016.018 3.665 3.084z"/></svg></a>
+      <a href="https://maps.apple.com/?daddr=Ringstra%C3%9Fe%2093%2C%2012345%20Musterstadt" target="_blank" rel="noopener" title="Apple Maps" aria-label="Mit Apple Maps navigieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></a>
+    </div>
+    <dl>
+      <div><dt>Telefon</dt><dd>0555 93 93 93</dd></div>
+      <div><dt>Plätze</dt><dd>16, ohne Reservierung</dd></div>
+      <div><dt>Montag bis Freitag</dt><dd>7:30 bis 18:00 Uhr</dd></div>
+      <div><dt>Samstag und Sonntag</dt><dd>9:00 bis 17:00 Uhr</dd></div>
+    </dl>
+  </div>
+</section>
+</main>
+
+<footer class="rand"><span>93 Grad Kaffeebar</span><span>Übungsprojekt: Bar, Preise und Adresse sind erfunden.</span></footer>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+
+/* Karte: hier Namen, Preise und Farben ändern. Die Farbe ist das Getränk von oben gesehen. */
+const karte={
+ Kaffee:[['Espresso',2.8,'Kräftig, wenig Säure','#6b3415'],['Cortado',3.4,'Espresso mit gleich viel Milch','#a9693a'],['Cappuccino',3.9,'Feiner, fester Schaum','#c08a58'],['Flat White',4.2,'Doppelter Espresso, wenig Schaum','#9c5c30'],['Filterkaffee',4.2,'Von Hand aufgegossen','#4a1d0c'],['Espresso Tonic',4.9,'Auf Eis','#8a4218']],
+ 'Ohne Kaffee':[['Matcha Latte',4.8,'Mit Hafer- oder Kuhmilch','#6f8f3e'],['Sencha',3.8,'Japanischer Grüntee, bei 70 Grad','#8f8a2c'],['Heiße Schokolade',4.4,'70 Prozent Kakao','#54281a'],['Yuzu-Limonade',4.6,'Hausgemacht, wenig Zucker','#a88410'],['Wasser',0,'Still oder mit Kohlensäure','#4f7f96']],
+ Dazu:[['Croissant',2.9,'Jeden Morgen frisch','#b06a22'],['Kardamomknoten',3.8,'Hefeteig, Butter, Kardamom','#9a5a24'],['Käsekuchen',4.9,'Im Kern noch cremig','#a87c2e'],['Sauerteigbrot',6.8,'Ricotta, Honig, Meersalz','#7d4a26'],['Haferkeks',2.4,'Vegan, mit dunkler Schokolade','#8a5a30']]};
+const bereiche=Object.keys(karte),ware=Object.values(karte).flat(),anzahl=new Map(),euro=n=>n.toFixed(2).replace('.',',')+' €';
+$('reiter').innerHTML=bereiche.map(b=>`<button type="button">${b}</button>`).join('')+'<i></i>';
+const zeile=([n,p,b,f],i)=>{const a=anzahl.get(n)||0;return `<li style="--i:${i};--f:${f}" data-n="${n}"${a?' class="an"':''}><button type="button" class="plus" aria-label="${n}, ${p?euro(p):'gratis'}, hinzufügen"><span class="tasse"><span><em></em><u></u><strong>${a||''}</strong></span></span><span><b>${n}</b><small>${b}</small></span><span class="preis">${p?euro(p):'gratis'}</span></button><button type="button" class="minus" aria-label="${n} entfernen"><svg viewBox="0 0 18 18"><path d="M3 9h12"/></svg></button></li>`};
+let offen=0;
+const strich=()=>{const b=$('reiter').children[offen];$('reiter').lastChild.style.transform=`translate(${b.offsetLeft}px,${b.offsetTop+b.offsetHeight-$('reiter').offsetHeight}px) scaleX(${b.offsetWidth/100})`};
+const zeige=i=>{offen=i;bereiche.forEach((_,k)=>$('reiter').children[k].setAttribute('aria-pressed',k===i));$('liste').innerHTML=karte[bereiche[i]].map(zeile).join('');strich()};
+$('reiter').onclick=e=>{const b=e.target.closest('button');if(b)zeige([...$('reiter').children].indexOf(b))};
+const summe=()=>{let s=0,z=0,punkte=[];anzahl.forEach((a,n)=>{const w=ware.find(x=>x[0]===n);s+=a*w[1];z+=a;for(let i=0;i<a;i++)punkte.push(w[3])});
+ $('runde').classList.toggle('da',z>0);
+ if(z)$('runde').innerHTML=`<span class="tropf">${punkte.slice(-5).map(f=>`<i style="--f:${f}"></i>`).join('')}</span><span>${z===1?'1 Teil':z+' Teile'}</span><b>${euro(s)}</b><button type="button">Leeren</button>`};
+$('liste').onclick=e=>{const b=e.target.closest('button');if(!b)return;const l=b.closest('li'),n=l.dataset.n,a=(anzahl.get(n)||0)+(b.className==='plus'?1:-1);
+ a?anzahl.set(n,a):anzahl.delete(n);l.classList.toggle('an',a>0);if(a)l.querySelector('strong').textContent=a;
+ if(b.className==='plus'){const u=l.querySelector('u');u.classList.remove('los');void u.offsetWidth;u.classList.add('los')}
+ summe()};
+$('runde').onclick=e=>{if(e.target.closest('button')){anzahl.clear();for(const l of $('liste').children)l.classList.remove('an');summe()}};
+zeige(0);addEventListener('resize',strich);document.fonts?.ready.then(strich);
+
+/* Regler: ab welcher Temperatur gilt welcher Text */
+const stufen=[[97,'Bitter und trocken','Das Wasser löst jetzt zu viele Bitterstoffe. Die feinen Aromen gehen unter.'],[94,'Kräftig','Mehr Körper und dunklere Töne. Passt gut zu hell gerösteten Bohnen.'],[93,'Im Gleichgewicht','Süße, Säure und Bitterstoffe halten sich die Waage. Deshalb bleiben wir hier.'],[90,'Hell und fruchtig','Die Säure tritt nach vorn, der Kaffee wirkt leichter.'],[0,'Sauer und dünn','Das Wasser ist zu kühl und löst zu wenig aus dem Kaffee.']];
+$('regler').oninput=e=>{const g=+e.target.value,[,t,s]=stufen.find(x=>g>=x[0]);
+ $('zahl').textContent=g+'°';e.target.setAttribute('aria-valuetext',g+' Grad');$('geschmack').innerHTML=`<b>${t}</b><span>${s}</span>`};
+
+/* Galerie: Pfeile und Tastatur */
+const blaettern=r=>{const b=$('regal').firstElementChild.offsetWidth;$('regal').scrollBy({left:r*b,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})};
+$('zurueck').onclick=()=>blaettern(-1);$('weiter').onclick=()=>blaettern(1);
+$('regal').onkeydown=e=>{const r={ArrowLeft:-1,ArrowRight:1}[e.key];if(r){e.preventDefault();blaettern(r)}};
+
+/* Uhr: 24 Stunden im Kreis, 12 Uhr ist oben. Zeiten in Minuten, 0 = Sonntag */
+const tage=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'],zeit=d=>d%6?[450,1080]:[540,1020],uhr=m=>Math.floor(m/60)+':'+String(m%60).padStart(2,'0');
+$('striche').innerHTML=[...Array(48)].map((_,i)=>`<path d="M200 ${i%2?55:52}V${i%2?58:59}" transform="rotate(${i*7.5} 200 200)" opacity="${i%12?.35:0}"/>`).join('');
+$('tage').innerHTML=[1,2,3,4,5,6,0].map(d=>`<button type="button" data-d="${d}" aria-label="${tage[d]}">${tage[d].slice(0,2)}</button>`).join('');
+let tag=new Date().getDay(),sichtbarUhr=!document.documentElement.classList.contains('js');
+const dauer=m=>m<60?`${m} Min.`:`${Math.floor(m/60)}\u00a0Std.${m%60?`\u00a0${m%60}\u00a0Min.`:''}`;
+const stand=()=>{const j=new Date(),h=j.getDay(),m=j.getHours()*60+j.getMinutes(),[a,z]=zeit(tag),[b,s]=$('status').children;
+ for(const x of $('tage').children){x.setAttribute('aria-pressed',+x.dataset.d===tag);x.classList.toggle('heute',+x.dataset.d===h)}
+ for(const k of $('bogen').children){k.style.strokeDasharray=sichtbarUhr?`${z-a} 1440`:'0 1440';k.style.strokeDashoffset=-a}
+ $('jetzt').setAttribute('transform',`rotate(${m/4} 200 200)`);
+ if(tag!==h){b.textContent=tage[tag];s.textContent=`${uhr(a)} bis ${uhr(z)} Uhr`}
+ else if(m>=a&&m<z){b.textContent='Geöffnet';s.textContent=`noch ${dauer(z-m)}`}
+ else{const w=m<a?a-m:1440-m+zeit((h+1)%7)[0];b.textContent='Geschlossen';s.textContent=`öffnet in ${dauer(w)}`}};
+$('tage').onclick=e=>{const b=e.target.closest('button');if(b){tag=+b.dataset.d;stand()}};
+stand();setInterval(stand,20000);
+new IntersectionObserver((e,o)=>{if(e.at(-1).isIntersecting){sichtbarUhr=true;stand();o.disconnect()}},{threshold:.5}).observe($('uhr'));
+$('navi').onclick=e=>{const b=e.currentTarget;b.setAttribute('aria-expanded',b.getAttribute('aria-expanded')==='false')};
+
+/* Stadtplan: Beim Scrollen fliegt die Kamera in das Gradzeichen hinein. Der Ring wird zur Ringstraße,
+   die Stadt baut sich auf, der Pin erscheint, danach ist alles ruhig. Die Stadt ist erfunden und wird hier berechnet.
+   Maße in Metern, der Marktplatz ist (0,0), Norden ist oben. */
+{
+const ort=$('ort'),plan=$('plan'),x=plan.getContext('2d'),{PI,sin,cos,hypot,min,max,atan2}=Math;
+const bewegt=document.documentElement.classList.contains('js');
+const RING=430,BREIT=28,CAFE=1.87,NEIGUNG=.92,DREHUNG=.3;
+const klemm=(v,a=0,b=1)=>min(b,max(a,v)),weich=(p,a,b)=>{const t=klemm((p-a)/(b-a));return t*t*(3-2*t)},misch=(a,b,t)=>a+(b-a)*t;
+let saat=93;const zufall=()=>{saat=saat+0x6D2B79F5|0;let t=Math.imul(saat^saat>>>15,1|saat);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+
+/* Straßennetz: Ringe und Strahlen, leicht verbogen. Nur die Ringstraße bleibt ein perfekter Kreis. */
+const P=(r,w)=>{const n=1-Math.exp(-(((r-RING)/80)**2)),rr=r+n*min(1,r/150)*(16*sin(3*w+r/210)+9*sin(5*w-r/130)),ww=w+.11*sin(r/270+.6)+.03*sin(r/95);return[rr*cos(ww),rr*sin(ww)]};
+const fluss=(()=>{const k=[[-2100,-760],[-1500,-520],[-960,-170],[-620,190],[-370,560],[80,790],[640,850],[1200,1040],[2100,1300]],o=[];
+ for(let i=1;i<k.length-2;i++)for(let t=0;t<1;t+=.05){const[a,b,c,d]=[k[i-1],k[i],k[i+1],k[i+2]];o.push([0,1].map(j=>.5*(2*b[j]+(c[j]-a[j])*t+(2*a[j]-5*b[j]+4*c[j]-d[j])*t*t+(3*b[j]-a[j]-3*c[j]+d[j])*t**3)))}
+ return o})();
+const zumFluss=(a,b)=>{let m=1e9;for(const f of fluss)m=min(m,hypot(f[0]-a,f[1]-b));return m};
+const band=(l,b)=>{const li=[],re=[];l.forEach((q,i)=>{const a=l[max(0,i-1)],c=l[min(l.length-1,i+1)],h=hypot(c[0]-a[0],c[1]-a[1])||1,nx=-(c[1]-a[1])/h*b/2,ny=(c[0]-a[0])/h*b/2;li.push([q[0]+nx,q[1]+ny]);re.unshift([q[0]-nx,q[1]-ny])});return li.concat(re)};
+const radien=[62,148,235,325,RING,545,660,780,905,1035,1170,1310,1460],teile=[8,8,16,16,24,32,32,40,40,48,56,56];
+const bloecke=[],haeuser=[],baeume=[];let cafe;
+const haus=(g,h,art)=>{const m=g.reduce((a,q)=>[a[0]+q[0]/g.length,a[1]+q[1]/g.length],[0,0]);let f=0;g.forEach((q,i)=>{const n=g[(i+1)%g.length];f+=q[0]*n[1]-n[0]*q[1]});if(f<0)g.reverse();
+ const o={g,h,m,art,ton:g.map((q,i)=>{const n=g[(i+1)%g.length],l=hypot(n[0]-q[0],n[1]-q[1])||1;return klemm(.5+.5*((n[1]-q[1])/l*-.75+(q[0]-n[0])/l*.66))}),fern:0};haeuser.push(o);return o};
+const baum=(a,b,r)=>baeume.push({m:[a,b],r:r*(.8+zufall()*.45)});
+radien.slice(0,-1).forEach((r0,k)=>{const r1=radien[k+1],n=teile[k];
+ for(let i=0;i<n;i++){
+  const w0=i/n*2*PI,w1=(i+1)/n*2*PI,haupt=j=>j%(n/8)===0,mitte=(w0+w1)/2,rm=(r0+r1)/2,
+   a=r0+(r0===RING?BREIT:9)/2+2,b=r1-(r1===RING?BREIT:9)/2-2,l=w0+((haupt(i)?20:9)/2+1)/rm,r=w1-((haupt(i+1)?20:9)/2+1)/rm;
+  const g=[],st=max(2,Math.ceil((r-l)*rm/28));
+  for(let j=0;j<=st;j++)g.push(P(b,l+(r-l)*j/st));for(let j=st;j>=0;j--)g.push(P(a,l+(r-l)*j/st));
+  const m=P(rm,mitte),park=k===3&&(i===6||i===7)||k===2&&i===13||k===4&&(i===2||i===3||i===17)||k===6&&i%13===5||k>7&&i%11===3;
+  bloecke.push({g,m,park,r:rm});
+  if(park){for(let j=0;j<(b-a)*(r-l)*rm/330;j++){const q=P(misch(a+5,b-5,zufall()),misch(l+.01,r-.01,zufall()));if(zumFluss(...q)>42)baum(...q,5.2)}continue}
+  const c=P(RING-20,CAFE),weit=hypot(m[0]-c[0],m[1]-c[1]),lang=weit<420?25:weit<760?46:90,tief=min(17,(b-a)*.3);
+  for(const[ra,rb]of[[b-tief-1,b-1],[a+1,a+1+tief]]){const z=max(1,Math.round((r-l)*rb/lang));
+   for(let j=0;j<z;j++){const ist=k===3&&rb===b-1&&CAFE>=l+(r-l)*j/z&&CAFE<l+(r-l)*(j+1)/z;if(zufall()<.05&&!ist)continue;const la=l+(r-l)*(j+.02)/z,lb=l+(r-l)*(j+.98)/z,zz=zufall()*3,q=[P(ra-zz,la),P(rb,la),P(rb,lb),P(ra-zz,lb)],mm=P((ra+rb)/2,(la+lb)/2);
+    if(zumFluss(...mm)<56||mm[0]**2+mm[1]**2>1400**2)continue;
+    const o=haus(q,ist?17:9+zufall()*11,ist?1:0);o.fern=weit;if(ist)cafe=o}}
+  if(weit<520&&(r-l)*rm>60)for(let j=0;j<3;j++){const q=P(rm+(zufall()-.5)*14,misch(l+.05,r-.05,zufall()));if(zumFluss(...q)>50)baum(...q,3.6)}
+ }});
+for(let i=0;i<124;i++)for(const s of[-1,1]){const w=i/124*2*PI,q=P(RING+s*(BREIT/2-2.5),w);if(hypot(q[0]-cafe.m[0],q[1]-cafe.m[1])>34)baum(...q,3.3)}
+/* Wahrzeichen: Kirche am Markt */
+haus([[-34,-30],[-34,-14],[6,-14],[6,-30]],17,0);haus([[6,-31],[6,-13],[24,-13],[24,-31]],40,2);
+const bruecken=[];for(let i=0;i<8;i++){const l=[];for(let r=RING;r<1450;r+=8){const q=P(r,i/8*2*PI);if(zumFluss(...q)<44)l.push(q)}if(l.length>3)bruecken.push(band(l,18))}
+const wasser=band(fluss,62),ufer=band(fluss,74);
+const weg=[];for(let r=40;r<RING;r+=10)weg.push(P(r,PI/2));for(let w=PI/2;w<CAFE;w+=.02)weg.push(P(RING,w));weg.push(P(RING,CAFE));
+const laenge=weg.map((q,i)=>i?hypot(q[0]-weg[i-1][0],q[1]-weg[i-1][1]):0);laenge.forEach((_,i)=>i&&(laenge[i]+=laenge[i-1]));
+const kreis=(r,n)=>[...Array(n)].map((_,i)=>[r*cos(i/n*2*PI),r*sin(i/n*2*PI)]);
+/* Straßennamen: Text, Linie, ab welcher Vergrößerung */
+const linie=(r,a,b)=>t=>P(typeof r==='number'?r:misch(r[0],r[1],t),misch(a,b,t));
+const namen=[['Ringstraße',linie(RING,2.02,2.75),.5],['Ringstraße',linie(RING,.72,1.42),.5],['Ringstraße',linie(RING,-1.9,-1.1),.5],['Marktstraße',linie([110,330],PI/2,PI/2),.8],['Lindenallee',linie([450,760],PI/4,PI/4),.6],['Mühlenweg',linie([130,400],PI*.75,PI*.75),.7],
+ ['Färbergasse',linie(325,1.75,2.3),.8],['Theatergasse',linie(325,.85,1.5),.8],['Südbrücke',linie([450,700],PI/2,PI/2),.7],['Uferweg',linie(545,1.95,2.5),.8],['Nordallee',linie([150,420],-PI/2,-PI/2),.6],['Webergasse',linie(235,.5,1.5),.9],['Gartenstraße',linie(545,.9,1.5),.8]];
+const orte=[['Marktplatz',[0,20],.45],['Stadtpark',P(378,7/16*2*PI),.6],['Rosengarten',P(280,13.5/16*2*PI),.7]];
+
+/* Farben für hell und dunkel */
+const hell={bg:[255,255,255],weg:[255,255,255],land:[233,230,227],park:[211,223,201],wasser:[190,209,221],ufer:[228,232,232],ring:[246,226,202],ink:[26,18,16],dach:[247,245,243],wand:[[184,177,171],[219,214,209]],kaffee:[104,52,24],kwand:[[62,28,12],[92,44,20]],schatten:[214,209,204],baum:[170,192,154],licht:[193,210,179],text:'#6a605b',pin:'#6b3415',pinText:'#fff'};
+const dunkel={bg:[20,13,10],weg:[62,50,43],land:[33,25,21],park:[38,45,31],wasser:[18,32,40],ufer:[45,40,36],ring:[122,86,56],ink:[245,239,235],dach:[78,65,57],wand:[[40,31,27],[60,49,43]],kaffee:[224,164,108],kwand:[[140,92,54],[182,126,78]],schatten:[25,18,14],baum:[56,68,45],licht:[72,86,58],text:'#cfc4bd',pin:'#e0a46c',pinText:'#1c0a04'};
+const rgb=(a,b=a,t=0)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`;
+let F;const farben=()=>{const c=getComputedStyle(document.body).backgroundColor.match(/\d+/g);F=+c[0]>128?hell:dunkel;for(const h of haeuser){const w=h.art===1?F.kwand:F.wand;h.f=h.ton.map(t=>rgb(w[0],w[1],t))}};
+
+let B,H,p=bewegt?0:1,ziel=p,rahmen=0,fein=2,dichte=min(2,devicePixelRatio||1),zuletzt=0,langsam=0;
+/* was der Mensch selbst verschiebt: nx, ny in Metern, z als Faktor */
+const hand={x:0,y:0,z:1},soll={x:0,y:0,z:1};
+let s,cn,sn,cd,sd,ax,ay,fx,fy,A;
+/* Punkt in der Stadt auf den Bildschirm: verschieben, drehen, neigen, Perspektive */
+let tiefe=1;
+const pr=(a,b,z=0)=>{const u=(a-fx)*s,v=(b-fy)*s,X=u*cd-v*sd,Y=u*sd+v*cd;z*=s;tiefe=A/max(A*.1,A-Y*sn-z*cn);return[ax+X*tiefe,ay+(Y*cn-z*sn)*tiefe]};
+const form=(g,z=0)=>{g.forEach((q,i)=>{const[a,b]=pr(q[0],q[1],z);i?x.lineTo(a,b):x.moveTo(a,b)})};
+const fuell=(g,f,z)=>{x.beginPath();form(g,z);x.fillStyle=f;x.fill()};
+const drin=(m,r)=>{const u=(m[0]-fx)*s,v=(m[1]-fy)*s,Y=u*sd+v*cd;if(A-Y*sn<A*.14)return false;const q=pr(...m),k=r*s*tiefe+20;return q[0]>-k&&q[0]<B+k&&q[1]>-k&&q[1]<H+k};
+const schrift=(t,q,g,a='center')=>{x.font=`${g>14?450:400} ${g}px Geologica,Arial,sans-serif`;x.textAlign=a;x.textBaseline='middle';x.lineJoin='round';x.lineWidth=4.5;x.strokeStyle=rgb(F.bg);x.strokeText(t,...q);x.fillText(t,...q)};
+const amWeg=(t,f,g)=>{let l=[];for(let i=0;i<=40;i++)l.push(pr(...f(i/40)));if(l[40][0]<l[0][0])l.reverse();const d=[0];for(let i=1;i<=40;i++)d.push(d[i-1]+hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]));
+ x.font=`400 ${g}px Geologica,Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';const bu=[...t],w=bu.map(c=>x.measureText(c).width+.7),ges=w.reduce((a,b)=>a+b);if(ges>d[40]*.95)return;let o=(d[40]-ges)/2;
+ const st=bu.map((c,i)=>{const m=o+w[i]/2;o+=w[i];let j=1;while(j<40&&d[j]<m)j++;const k=(m-d[j-1])/(d[j]-d[j-1]||1);return[c,misch(l[j-1][0],l[j][0],k),misch(l[j-1][1],l[j][1],k),atan2(l[j][1]-l[j-1][1],l[j][0]-l[j-1][0])]});
+ for(const art of[0,1])for(const[c,a,b,r]of st){x.save();x.translate(a,b);x.rotate(r);if(art)x.fillText(c,0,0);else{x.lineWidth=4;x.strokeStyle=rgb(F.bg);x.strokeText(c,0,0)}x.restore()}};
+const strecke=(bis,eins)=>{if(eins)x.beginPath();const e=laenge.at(-1)*bis;let i=1;x.lineCap='round';let v=pr(...weg[0]),q=v;for(;i<weg.length&&laenge[i-1]<e;i++){const k=min(1,(e-laenge[i-1])/(laenge[i]-laenge[i-1]||1));q=pr(misch(weg[i-1][0],weg[i][0],k),misch(weg[i-1][1],weg[i][1],k));if(eins)i>1?x.lineTo(...q):(x.moveTo(...v),x.lineTo(...q));else{x.lineWidth=max(4,8*s*tiefe);x.beginPath();x.moveTo(...v);x.lineTo(...q);x.stroke()}v=q}if(eins){x.lineWidth=max(4,6.5*s);x.stroke()}return q};
+
+const male=()=>{
+ const schmal=B<700,G=min(B*.42,H*.5),s0=.165*G/RING,s1=schmal?1.12:klemm(B/930,1.15,1.9),flug=weich(p,.08,.72),frei=weich(p,.9,1);
+ const zoom=s0*(s1/s0)**flug,nah=(1-s0/zoom)/(1-s0/s1);
+ s=zoom*misch(1,hand.z,frei);A=H*1.5;
+ const nei=NEIGUNG*weich(p,.3,.74),dre=-DREHUNG*weich(p,.2,.78);cn=cos(nei);sn=sin(nei);cd=cos(dre);sd=sin(dre);
+ fx=cafe.m[0]*nah+hand.x*frei;fy=cafe.m[1]*nah+hand.y*frei;
+ ax=misch(B/2+G*.46,(schmal?max(B*.535,210):B/2),flug);ay=misch(H/2-G*.2,H*(schmal?.62:.66),flug);
+ const stadt=weich(p,.2,.42),ring=weich(p,.14,.5);
+ x.globalAlpha=1;x.fillStyle=rgb(F.bg,F.weg,stadt);x.fillRect(0,0,B,H);
+
+ /* Boden */
+ if(stadt){
+  x.globalAlpha=stadt;const land=rgb(F.land),park=rgb(F.park);
+  for(const b of bloecke)if(drin(b.m,90)){x.globalAlpha=stadt*klemm((1500-b.r)/350);fuell(b.g,b.park?park:land)}
+  x.globalAlpha=stadt;{const m=pr(0,0),v=f=>{const g=x.createRadialGradient(...m,1000*s,...m,1650*s);g.addColorStop(0,rgb(f));g.addColorStop(1,`rgba(${f},0)`);return g};fuell(ufer,v(F.ufer));fuell(wasser,v(F.wasser))}for(const b of bruecken)fuell(b,rgb(F.weg));
+ }
+ /* Ring: erst Gradzeichen, dann Straße */
+ x.globalAlpha=1;{const d=misch(G*.052,BREIT*s,weich(p,.12,.55))/s;x.beginPath();form(kreis(RING+d/2,180));form(kreis(RING-d/2,180));x.fillStyle=rgb(F.ink,F.ring,ring);x.fill('evenodd')}
+ /* Die 93 daneben, sie zieht beim Hineinfliegen vorbei */
+ const zahl=1-weich(zoom/s0,1.2,2.1);
+ if(zahl>0){x.globalAlpha=zahl;const g=G*zoom/s0,q=pr(0,0);x.font=`200 ${g}px Geologica,Arial,sans-serif`;x.letterSpacing=-g*.04+'px';x.textAlign='right';x.textBaseline='alphabetic';x.fillStyle=rgb(F.ink);x.fillText('93',q[0]-g*.2,q[1]+g*.55);x.letterSpacing='0px'}
+
+ const lauf=weich(p,.8,.96);
+ x.strokeStyle=F.pin;
+
+ /* Häuser und Bäume, von hinten nach vorne */
+ const da=weich(p,.42,.56);
+ if(da){
+  const l=[];for(const h of haeuser)if(drin(h.m,45)){h.z=(h.m[0]-fx)*sd+(h.m[1]-fy)*cd;h.w=weich(p,.5+.12*klemm(h.fern/900),.7+.08*klemm(h.fern/900));l.push(h)}
+  for(const b of baeume)if(drin(b.m,6)){b.z=(b.m[0]-fx)*sd+(b.m[1]-fy)*cd;l.push(b)}
+  l.sort((a,b)=>a.z-b.z);
+  x.globalAlpha=da;x.fillStyle=rgb(F.schatten);
+  for(const h of l)if(h.g&&h.w>.02){x.beginPath();const a=h.h*h.w*.62,b=h.h*h.w*.4;h.g.forEach((q,i)=>{const n=h.g[(i+1)%h.g.length];if((n[0]-q[0])*b-(n[1]-q[1])*a<0)form([q,n,[n[0]+a,n[1]+b],[q[0]+a,q[1]+b]].reverse());else form([q,n,[n[0]+a,n[1]+b],[q[0]+a,q[1]+b]])});x.fill()}
+  x.globalAlpha=1;if(lauf)strecke(lauf);x.globalAlpha=da;
+  const dach=rgb(F.dach),kd=rgb(F.kaffee),bf=rgb(F.baum),bl=rgb(F.licht);
+  for(const h of l){
+   if(!h.g){const k=weich(p,.55,.75),[a,b]=pr(...h.m,h.r*1.3*k),r=h.r*s*tiefe*k;if(r<.4)continue;x.fillStyle=bf;x.beginPath();x.arc(a,b,r,0,7);x.fill();x.fillStyle=bl;x.beginPath();x.arc(a-r*.22,b-r*.25,r*.66,0,7);x.fill();continue}
+   const z=h.h*h.w,u=h.g.map(q=>pr(q[0],q[1])),o=h.g.map(q=>pr(q[0],q[1],z)),n=u.length,sp=h.art===2&&pr(...h.m,z*1.75);
+   if(z>.2)for(let i=0;i<n;i++){const j=(i+1)%n;if((u[j][0]-u[i][0])*(o[i][1]-u[i][1])-(u[j][1]-u[i][1])*(o[i][0]-u[i][0])<=0)continue;x.fillStyle=h.f[i];x.beginPath();x.moveTo(...u[i]);x.lineTo(...u[j]);x.lineTo(...o[j]);x.lineTo(...o[i]);x.fill()}
+   x.fillStyle=h.art===1?kd:dach;x.beginPath();o.forEach((q,i)=>i?x.lineTo(...q):x.moveTo(...q));x.fill();
+   if(sp)for(let i=0;i<n;i++){const j=(i+1)%n;if((o[j][0]-o[i][0])*(sp[1]-o[i][1])-(o[j][1]-o[i][1])*(sp[0]-o[i][0])<=0)continue;x.fillStyle=h.f[i];x.beginPath();x.moveTo(...o[i]);x.lineTo(...o[j]);x.lineTo(...sp);x.fill()}
+  }}
+ /* Dunst am Horizont, darüber steht der Titel */
+ const dunst=weich(p,.5,.78);
+ if(dunst){const g=x.createLinearGradient(0,0,0,H*.5),c=F.bg.join();[[0,1],[.36,.94],[.62,.55],[1,0]].forEach(([a,b])=>g.addColorStop(a,`rgba(${c},${b})`));x.globalAlpha=dunst;x.fillStyle=g;x.fillRect(0,0,B,H*.5)}
+ /* Weg vom Markt zur Bar */
+ if(lauf){x.globalAlpha=.3;x.strokeStyle=F.pin;const q=strecke(lauf,true);x.globalAlpha=1;for(const[r,f]of[[8,F.pin],[4.5,rgb(F.bg)]])for(const m of lauf<1?[pr(...weg[0]),q]:[pr(...weg[0])]){x.fillStyle=f;x.beginPath();x.arc(...m,r,0,7);x.fill()}}
+ /* Namen */
+ const text=weich(p,.66,.8);
+ if(text){const pin=pr(...cafe.m,cafe.h);x.fillStyle=F.text;for(const[t,f,ab]of namen)if(s>ab){const m=pr(...f(.5));if(m[1]>H*.27&&m[0]>-80&&m[0]<B+80&&!(m[0]>pin[0]-270&&m[0]<pin[0]+50&&m[1]>pin[1]-110&&m[1]<pin[1]+12)){x.globalAlpha=text*klemm((m[1]/H-.27)*9);amWeg(t,f,klemm(13*tiefe**.5,11,15))}}
+  for(const[t,q,ab]of orte)if(s>ab){const m=pr(...q);if(m[1]>H*.27&&m[1]<H+20){x.globalAlpha=text*klemm((m[1]/H-.27)*9);schrift(t,[m[0],m[1]-20],14)}}}
+ /* Pin */
+ const auf=klemm((p-.72)/.13);
+ if(auf){
+  const[a,b]=pr(...cafe.m,cafe.h),t=auf-1,g=(1+2.4*t**3+1.4*t*t)*(schmal?1:1.15),welle=klemm((p-.76)/.2);
+  if(welle>0&&welle<1){x.globalAlpha=(1-welle)*.7;x.strokeStyle=F.pin;x.lineWidth=2.5;x.beginPath();form(kreis(12+welle*85,60).map(q=>[q[0]+cafe.m[0],q[1]+cafe.m[1]]),cafe.h*(1-welle));x.closePath();x.stroke()}
+  x.globalAlpha=1;x.save();x.translate(a,b);x.scale(g,g);
+  x.fillStyle='rgba(30,12,4,.25)';x.beginPath();x.ellipse(0,1,9,3.5,0,0,7);x.fill();
+  x.beginPath();x.moveTo(0,0);x.bezierCurveTo(-4,-17,-25,-26,-25,-48);x.arc(0,-48,25,PI,0);x.bezierCurveTo(25,-26,4,-17,0,0);x.closePath();
+  x.shadowColor='rgba(30,12,4,.35)';x.shadowBlur=14;x.shadowOffsetY=5;x.fillStyle=F.pin;x.fill();x.shadowColor='transparent';x.strokeStyle=rgb(F.bg);x.lineWidth=2;x.stroke();
+  x.fillStyle=F.pinText;x.font='350 19px Geologica,Arial,sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText('93°',1.5,-47);x.restore();
+  x.globalAlpha=weich(p,.82,.9);x.fillStyle=F===hell?'#4a2210':'#f0c99f';schrift('93 Grad Kaffeebar',[a-36*g,b-57*g],17,'right');x.fillStyle=F.text;schrift('Ringstraße 93',[a-36*g,b-57*g+22],14,'right')}
+ x.globalAlpha=1;
+ ort.style.setProperty('--titel',weich(p,.8,.92));ort.classList.toggle('fertig',p>.97);
+};
+/* Bewegung läuft dem Scrollen weich hinterher und kommt dann zur Ruhe */
+const bild=j=>{rahmen=0;
+ if(j-zuletzt>30&&j-zuletzt<400&&++langsam>14&&fein>1){fein=max(1,fein*.75);langsam=0}   /* schwaches Gerät: weniger Auflösung statt Ruckeln */
+ zuletzt=j;const d=ziel-p;p=Math.abs(d)<.0008?ziel:p+d*.16;let r=p!==ziel;for(const k in soll){const e=soll[k]-hand[k];if(Math.abs(e)>(k==='z'?.002:.2)){hand[k]+=e*.2;r=true}else hand[k]=soll[k]}
+ const d2=min(r?fein:2,devicePixelRatio||1);if(d2!==dichte){dichte=d2;gross()}else male();if(r)los()};
+const los=()=>{rahmen||=requestAnimationFrame(bild)};
+const lesen=()=>{if(!bewegt)return;const k=ort.getBoundingClientRect();if(k.bottom<-200||k.top>innerHeight+200)return;ziel=klemm(-k.top/(k.height-innerHeight)*1.12);if(ziel<.9){soll.x=soll.y=0;soll.z=1}if(ziel!==p)los()};
+const gross=()=>{const d=dichte;B=plan.clientWidth;H=plan.clientHeight;plan.width=B*d;plan.height=H*d;x.setTransform(d,0,0,d,0,0);farben();male()};
+new ResizeObserver(gross).observe(plan);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',gross);
+new MutationObserver(gross).observe(document.documentElement,{attributeFilter:['data-theme']});
+document.fonts?.load('200 40px Geologica','93°').then(()=>document.fonts.load('400 14px Geologica','Straße')).then(gross).catch(()=>{});
+addEventListener('scroll',lesen,{passive:true});lesen();
+
+/* Bedienen: mit der Maus ziehen, am Handy mit zwei Fingern (ein Finger scrollt die Seite), dazu Knöpfe */
+const grenze=()=>{soll.z=klemm(soll.z,.45,2.6);const h=hypot(soll.x,soll.y);if(h>700){soll.x*=700/h;soll.y*=700/h}};
+const schieb=(dx,dy)=>{const u=dx/s,v=dy/(s*cn);soll.x-=u*cd+v*sd;soll.y-=-u*sd+v*cd;grenze();hand.x=soll.x;hand.y=soll.y;los()};
+$('naeher').onclick=()=>{soll.z*=1.5;grenze();los()};$('weiter2').onclick=()=>{soll.z/=1.5;grenze();los()};$('mitte').onclick=()=>{soll.x=soll.y=0;soll.z=1;los()};
+const finger=new Map();
+plan.onpointerdown=e=>{if(p<.97)return;finger.set(e.pointerId,[e.clientX,e.clientY]);if(e.pointerType==='mouse')plan.setPointerCapture(e.pointerId)};
+plan.onpointermove=e=>{const a=finger.get(e.pointerId);if(!a)return;const n=[e.clientX,e.clientY],dx=n[0]-a[0],dy=n[1]-a[1];
+ if(finger.size===2){const o=[...finger].find(([k])=>k!==e.pointerId)[1];soll.z*=hypot(n[0]-o[0],n[1]-o[1])/(hypot(a[0]-o[0],a[1]-o[1])||1);grenze();hand.z=soll.z;schieb(dx/2,dy/2)}
+ else schieb(dx,e.pointerType==='mouse'?dy:0);finger.set(e.pointerId,n)};
+plan.onpointerup=plan.onpointercancel=e=>finger.delete(e.pointerId);
+plan.addEventListener('touchmove',e=>{if(e.touches.length>1&&p>.97&&e.cancelable)e.preventDefault()},{passive:false});
+}
+}
+</script>
+
+<script>
+/* ===== Animationen. Wer im System "weniger Bewegung" eingestellt hat, sieht nur die fertigen Bilder. ===== */
+if(document.documentElement.classList.contains('js')){
+const $=i=>document.getElementById(i), sichtbar=(el,f,o)=>new IntersectionObserver(e=>f(e.at(-1).isIntersecting),o).observe(el);
+
+/* 1. Startbild: erst abspielen, wenn alle Ebenen geladen sind, spätestens nach 4 Sekunden */
+const start=$('start'), bilder=[...start.querySelectorAll('.szene img')];
+Promise.race([Promise.allSettled(bilder.map(b=>b.decode())),new Promise(r=>setTimeout(r,4000))]).then(()=>{
+  if(bilder.every(b=>b.complete&&b.naturalWidth))start.classList.add('los');else document.documentElement.classList.remove('js')});
+sichtbar(start,s=>start.classList.toggle('pause',!s));
+
+/* Eingießen: hängt am Scrollen. TREFFER = Teil der Haltestrecke, nach dem der Kaffee ankommt. Der Rest ist eine kurze Pause. */
+const TREFFER=.8, auftakt=$('oben');
+let ist=0,soll=0,giesst=0;
+const giessen=()=>{ist+=(soll-ist)*.25;if(Math.abs(soll-ist)<.002)ist=soll;start.style.setProperty('--p',ist.toFixed(4));giesst=ist===soll?0:requestAnimationFrame(giessen)};
+const ziel=()=>{const oben=Math.min(0,innerHeight-start.offsetHeight);start.style.top=oben+'px';   /* kleines Handy: erst bis zum Bildende scrollen */
+  const p=(scrollY+oben)/((auftakt.offsetHeight-start.offsetHeight)*TREFFER);soll=Math.min(1,Math.max(0,p))**1.15;giesst||=requestAnimationFrame(giessen)};
+addEventListener('scroll',ziel,{passive:true});addEventListener('resize',ziel);ziel();
+
+/* Drehteller: 61 Bilder, je 20 pro Vierteldrehung. Das Scrollen bestimmt das Getränk, die Drehung läuft dann wie ein Film. */
+{const ganz=$('getraenke'),weg=$('dreh'),cv=$('tellerbild'),x=cv.getContext('2d'),lis=[...$('regal').children],N=20;
+const dreh=[],halt=[];let jetzt=0,wohin=0,letzter=-1,roh=0,vor=0,klar=0,geladen=false;
+const name=n=>String(n).padStart(2,'0'),da=b=>b?.complete&&b.naturalWidth;
+const lade=()=>{if(geladen)return;geladen=true;
+  const hol=(liste,i,src)=>new Promise(r=>{const b=new Image();b.onload=b.onerror=r;b.src=src;liste[i]=b});
+  hol(halt,0,'bilder/teller/halt-0.jpg').then(()=>{male();return Promise.all([1,2,3].map(i=>hol(halt,i,`bilder/teller/halt-${i}.jpg`)))}).then(()=>{for(let i=0;i<=60;i++)hol(dreh,i,`bilder/teller/dreh-${name(i)}.jpg`)})};
+const zeichne=(b,a)=>{const W=cv.width,H=cv.height,breit=cv.clientWidth>700,s=Math.max(W/b.naturalWidth,H/b.naturalHeight)*(breit?1.12:1),w=b.naturalWidth*s,h=b.naturalHeight*s;
+  x.globalAlpha=a;x.drawImage(b,(W-w)/2,(H-h)*(breit?.72:.5),w,h);x.globalAlpha=1};
+const male=()=>{const d=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*d),H=Math.round(cv.clientHeight*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;x.imageSmoothingQuality='high'}
+  const f=Math.round(jetzt),steht=f%N===0&&jetzt===wohin*N,h=halt[f/N];
+  if(da(dreh[f])&&!(steht&&klar>=1))zeichne(dreh[f],1);else if(!da(dreh[f])&&!steht)return;
+  if(steht&&da(h))zeichne(h,da(dreh[f])?klar:1)};
+const lauf=t=>{const dt=Math.min((t-vor)/1000,.1);vor=t;const ziel=wohin*N,rest=ziel-jetzt;
+  if(rest){const tempo=24*Math.max(1,Math.abs(rest)/N);jetzt=Math.abs(rest)<=tempo*dt||!da(dreh[Math.round(jetzt)])?ziel:jetzt+Math.sign(rest)*tempo*dt;klar=0}else klar=Math.min(1,klar+dt*5);
+  male();roh=rest||klar<1?requestAnimationFrame(lauf):0};
+const los=()=>{if(!roh){vor=performance.now();roh=requestAnimationFrame(lauf)}};
+const stell=()=>{const k=weg.getBoundingClientRect(),n=Math.min(3,Math.max(0,Math.round(-k.top/(k.height-innerHeight)*3)));
+  if(n===letzter)return;letzter=wohin=n;lis.forEach((l,i)=>{l.classList.toggle('da',i===n);l.classList.toggle('kommt',i>n)});
+  [...$('wahl').children].forEach((b,i)=>b.setAttribute('aria-current',i===n));los()};
+ganz.classList.add('teller');$('regal').removeAttribute('tabindex');
+$('wahl').innerHTML=lis.map(l=>`<button type="button" aria-label="${l.querySelector('h3').firstChild.textContent.trim()}"><i></i></button>`).join('');
+$('wahl').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=weg.getBoundingClientRect();scrollTo({top:scrollY+k.top+[...$('wahl').children].indexOf(b)/3*(k.height-innerHeight),behavior:'smooth'})};
+new IntersectionObserver(e=>e.at(-1).isIntersecting&&lade(),{rootMargin:'120% 0%'}).observe(weg);
+addEventListener('scroll',stell,{passive:true});addEventListener('resize',()=>{letzter=-1;stell();male()});stell()}
+
+
+/* 3. Kaffeefläche: Ein Lichtring spiegelt sich im Kaffee, live auf der Grafikkarte berechnet.
+   Beim Hinscrollen ist alles in Bewegung, dann beruhigt es sich. Bei 93 Grad ist der Ring perfekt rund,
+   kälter wird er schief und kühl, heißer fängt der Kaffee an zu sieden. */
+const c=$('welle'), regler=$('regler'), gl=c.getContext('webgl2',{antialias:false,alpha:false,powerPreference:'low-power'});
+if(gl){
+const vs=`#version 300 es
+in vec2 p;void main(){gl_Position=vec4(p,0,1);}`;
+const fs=`#version 300 es
+precision highp float;out vec4 o;
+uniform vec2 gr;uniform float mitte,zeit,unruhe,auf,grad;   // grad: Abweichung von 93, -1 (86) bis 1 (99)
+uniform vec4 stoss[8];                                      // x, y, Alter in s, Stärke
+const vec3 auge=vec3(0,-30,26);
+float zufall(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float rausch(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+  return mix(mix(zufall(i),zufall(i+vec2(1,0)),f.x),mix(zufall(i+vec2(0,1)),zufall(i+1.),f.x),f.y);}
+float wolke(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*rausch(p);p=mat2(1.6,1.2,-1.2,1.6)*p+7.3;a*=.5;}return s;}
+vec2 welle(vec2 p,float w,float k,float v,float ph){vec2 d=vec2(cos(w),sin(w));return d*cos(dot(p,d)*k+zeit*v+ph);}
+vec2 neigung(vec2 p){                                       // Steigung der Oberfläche
+  float kalt=max(-grad,0.),heiss=max(grad,0.);
+  vec2 g=(.0010+.11*unruhe)*(welle(p,.4,.55,1.3,0.)+welle(p,2.1,.8,-1.7,2.)+.7*welle(p,4.4,1.25,2.3,4.)+.5*welle(p,5.5,2.1,-3.1,1.));
+  g+=kalt*.034*(welle(p,.9,.20,.22,.6)+.8*welle(p,2.9,.33,-.27,2.4));
+  float h=heiss*heiss;
+  g+=h*.017*(welle(p,.2,2.9,6.1,0.)+welle(p,1.5,3.7,-7.3,1.)+welle(p,2.7,4.6,8.2,3.)+welle(p,4.,3.3,-6.6,5.));
+  for(int i=0;i<8;i++){if(stoss[i].w<=0.)continue;vec2 d=p-stoss[i].xy;float r=length(d)+1e-3,t=stoss[i].z,x=r-t*9.;
+    g+=d/r*stoss[i].w*.13*sin(x*1.9)*exp(-x*x*.09)*exp(-t*.9)*smoothstep(0.,1.2,r);}
+  return g;}
+void main(){
+  float s=max(gr.x/1800.,gr.y/990.);
+  vec2 u=(vec2(gl_FragCoord.x,gr.y-gl_FragCoord.y)-(gr-vec2(1800,990)*s)*vec2(mitte,.5))/(1800.*s);
+  vec3 v=normalize(-auge),re=vec3(1,0,0),ob=cross(re,v);
+  vec3 d=normalize(v+re*(u.x-mitte)*.69+ob*(.265-u.y)*.69);
+  vec3 p=auge-d*auge.z/d.z;
+  vec3 n=normalize(vec3(-neigung(p.xy),1)),r=reflect(d,n);r.z=max(r.z,.05);
+  float kalt=max(-grad,0.),heiss=max(grad,0.);
+  vec2 q=(p+r*(14./r.z)).xy-vec2(0,16.15);                  // Treffpunkt in der Ebene des Lichtrings
+  float R=mix(.4,8.7-1.1*kalt+.5*heiss,auf),a=abs(length(q)-R),f=fwidth(length(q));
+  f=min(f,1.5);
+  float kern=smoothstep(.24+f,max(.24-f,0.),a),hof=.42*exp(-a*1.9)+.12*exp(-a*.42);
+  vec3 farbe=grad<0.?mix(vec3(1.,.90,.76),vec3(.74,.88,1.),kalt):mix(vec3(1.,.90,.76),vec3(1.,.60,.30),heiss);
+  vec3 kaffee=grad<0.?mix(vec3(.013,.0026,.0007),vec3(.050,.0135,.0026),kalt):mix(vec3(.013,.0026,.0007),vec3(.006,.0009,.0003),heiss);
+  float weit=length(p.xy*vec2(1.,1.25));
+  vec3 f3=kaffee*(1.35*exp(-weit*weit*.009)+.12);
+  f3+=farbe*vec3(.016,.006,.003)*smoothstep(4.,44.,q.y);  // weiches Licht von hinten
+  f3+=smoothstep(0.,.5,auf)*(vec3(1.05)*mix(vec3(1),farbe,.35)*kern*(1.25-1.1*a)+farbe*farbe*hof*vec3(.30,.13,.065)*(1.-.35*kalt));
+  // Dampf: steigt auf, je heißer desto mehr
+  vec2 w=vec2((u.x-mitte)*7.,u.y*4.6+zeit*.16);w.x+=1.1*wolke(w*.7+vec2(0,zeit*.05))-.5;
+  float dampf=pow(smoothstep(.30,1.,wolke(w*vec2(1.5,.8)+vec2(1.6*wolke(w*1.1+3.),0))),1.6)*exp(-pow((u.x-mitte)*3.4,2.))*smoothstep(.50,.12,u.y);
+  f3+=dampf*mix(vec3(.060,.042,.034),farbe*.085,.5)*(.22*(1.-kalt)+1.0*heiss)*auf;
+  f3=1.-exp(-f3*1.9);f3=f3/(1.-exp(-1.9*1.05));
+  o=vec4(pow(f3,vec3(1./2.2))+(zufall(gl_FragCoord.xy*.013)-.5)/200.,1);}`;
+const teil=(a,q)=>{const s=gl.createShader(a);gl.shaderSource(s,q);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))console.warn(gl.getShaderInfoLog(s));return s};
+const pr=gl.createProgram();gl.attachShader(pr,teil(gl.VERTEX_SHADER,vs));gl.attachShader(pr,teil(gl.FRAGMENT_SHADER,fs));gl.bindAttribLocation(pr,0,'p');gl.linkProgram(pr);
+if(gl.getProgramParameter(pr,gl.LINK_STATUS)){
+  gl.useProgram(pr);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  const U={};for(const n of['gr','mitte','zeit','unruhe','auf','grad','stoss'])U[n]=gl.getUniformLocation(pr,n);
+  const abstand=()=>{const g=+regler.value-93;return g<0?g/7:g/6};
+  let zeit=0,seit=-1,grad=abstand(),letzte=0,lauf=0,stoesse=[],blase=0,schaerfe=Math.min(devicePixelRatio||1,1.5),langsam=0;
+  const stoss=(x,y,k)=>{stoesse.unshift({x,y,k,t:zeit});stoesse.length=Math.min(stoesse.length,8)};
+  const bild=()=>{
+    const b=Math.round(c.clientWidth*schaerfe),h=Math.round(c.clientHeight*schaerfe);if(c.width!==b||c.height!==h){c.width=b;c.height=h}
+    gl.viewport(0,0,b,h);gl.uniform2f(U.gr,b,h);gl.uniform1f(U.mitte,innerWidth>1000?.7:.5);gl.uniform1f(U.zeit,zeit);
+    const e=seit<0?0:zeit-seit;                              /* Sekunden seit dem Hinscrollen */
+    gl.uniform1f(U.auf,1-(1-Math.min(1,e/.55))**3);gl.uniform1f(U.unruhe,Math.exp(-e*3.6));gl.uniform1f(U.grad,grad);
+    const S=new Float32Array(32);stoesse.forEach((s,i)=>S.set([s.x,s.y,zeit-s.t,s.k],i*4));gl.uniform4fv(U.stoss,S);gl.drawArrays(gl.TRIANGLES,0,3)};
+  const schritt=j=>{const dt=Math.min((j-letzte)/1000,.1);
+    if(j-letzte>30&&j-letzte<500&&++langsam>25&&schaerfe>.6){schaerfe*=.75;langsam=0}   /* schwaches Handy: weniger Auflösung statt Ruckeln */
+    letzte=j;zeit+=dt;grad+=(abstand()-grad)*(1-Math.exp(-dt*4));
+    if(grad>.4&&(blase-=dt)<0){const w=Math.random()*6.3,r=Math.sqrt(Math.random())*9;stoss(Math.cos(w)*r,Math.sin(w)*r,.08+.13*grad);blase=.42-.22*grad}
+    bild();c.classList.add('an');lauf=requestAnimationFrame(schritt)};
+  /* Start, sobald ein gutes Stück zu sehen ist. Wer wegscrollt und wiederkommt, sieht es noch einmal. */
+  new IntersectionObserver(e=>{const q=e.at(-1).intersectionRatio;
+    if(q>0&&!lauf){letzte=performance.now();lauf=requestAnimationFrame(schritt)}
+    if(q>=.3&&seit<0){seit=zeit;stoss(0,0,.3)}
+    if(q===0){cancelAnimationFrame(lauf);lauf=0;seit=-1;stoesse=[]}},{threshold:[0,.3]}).observe(c);
+  c.addEventListener('webglcontextlost',()=>{cancelAnimationFrame(lauf);c.remove()});
+  /* Jede Stufe am Regler schickt eine Welle durch den Kaffee */
+  regler.addEventListener('input',()=>stoss(0,0,.42));
+}}
+}
+</script>
+</body>
+</html>
