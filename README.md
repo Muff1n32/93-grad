@@ -8,6 +8,7 @@ Website einer erfundenen Kaffeebar, gebaut als Webdesign-Übung. Die Bar und die
 
 - `index.html`: die ganze Seite mit Text, Gestaltung und Animationen
 - `paris.js`: Straßen, Häuser und Bäume für den Stadtplan
+- `earcut.min.js`: zerlegt die Kartenflächen für die Grafikkarte in Dreiecke ([earcut](https://github.com/mapbox/earcut), ISC-Lizenz)
 - `bilder/`: die gerenderten 3D-Bilder
 - `.nojekyll`: sagt GitHub Pages, dass es die Dateien unverändert ausliefern soll
 
