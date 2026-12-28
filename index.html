@@ -298,6 +298,12 @@ html:has(.kasse[open]){overflow:hidden}
 .demo{max-width:36ch;color:#cdbcb2;font-size:15px;text-wrap:balance}
 .bestellt .zaehler,.bestellt .leeren,.bestellt .zahlung,.bestellt .griff,.bestellt .kugel{display:none}
 .bestellt .posten li{grid-template-columns:44px minmax(0,1fr) 74px}
+.absenden svg{width:18px;margin-left:12px;vertical-align:-3px;fill:none;stroke:currentColor;stroke-width:1.5}
+.kasse .ort .tasten{translate:none}
+.kasse .ort h2:focus{outline:none}
+.ende{display:none;padding:0 20px max(64px,env(safe-area-inset-bottom));background:var(--kaffee);text-align:center}
+.bestellt .ende{display:block}
+.ende .absenden{border:1px solid #ffffff55;background:none;color:#fff}.ende .absenden:hover{background:#ffffff1f}
 
 /* 9. Tablet und Handy */
 @media(max-width:1000px){
@@ -535,6 +541,8 @@ html:has(.kasse[open]){overflow:hidden}
       <p class="demo" id="demo"></p>
     </div>
   </div>
+  <!-- Nach dem Bestellen ziehen Stadtplan (#ort) und Adresse (#besuch) hierher um, beim Schließen wieder zurück auf die Seite -->
+  <div class="ende" id="ende"><button type="button" class="absenden">Zurück zur Seite</button></div>
 </dialog>
 
 <footer class="rand"><span>93 Grad Kaffeebar</span><span>Übungsprojekt: Bar und Preise sind erfunden, an dieser Adresse gibt es sie nicht.</span></footer>
@@ -640,17 +648,30 @@ const seite=()=>{const l=fertig?fertig.teile:teile(),n=l.reduce((s,t)=>s+t.a,0),
  $('posten').innerHTML=l.map(t=>`<li data-k="${t.k}" style="--f:${farbe(t.w,t.h)};--g:${farbe(t.w,t.h)}"><span class="tasse"><span><em></em></span></span><span><b>${fertig?t.a+' × ':''}${t.w[0]}</b>${mitMilch(t.w)?`<small>${t.h?'Hafermilch':'Kuhmilch'}</small>`:''}</span>${fertig?'':`<span class="zaehler"><button type="button" data-d="-1" aria-label="${t.w[0]} weniger"><svg viewBox="0 0 18 18"><path d="M3 9h12"/></svg></button><span>${t.a}</span><button type="button" data-d="1" aria-label="${t.w[0]} mehr"><svg viewBox="0 0 18 18"><path d="M3 9h12M9 3v12"/></svg></button></span>`}<span class="preis">${t.w[1]?euro(t.a*t.w[1]):'gratis'}</span></li>`).join('');
  $('zahlung').style.display=n?'':'none';$('zahlart').hidden=!online;kasse.classList.toggle('zahlt',!!zahlt);$('posten').inert=$('zahlung').inert=$('leeren').inert=!!zahlt;$('gesamt').style.display=n?'':'none';$('leeren').style.display=n&&!fertig?'':'none';$('gesamt').lastElementChild.textContent=euro(g);
  $('abholtitel').textContent=fertig?'Deine Bestellung läuft':zahlt?'Wird bezahlt':'Wann holst du ab?';
- $('bestellen').textContent=fertig?'Zurück zur Seite':zahlt?'Einen Moment':n?online&&g?`${euro(g)} online bezahlen`:`Für ${euro(g)} bestellen`:'Bestellen';$('bestellen').disabled=!!zahlt||!fertig&&!n;
+ $('bestellen').innerHTML=fertig?'So kommst du hin<svg viewBox="0 0 18 18" aria-hidden="true"><path d="m3 6 6 6 6-6"/></svg>':zahlt?'Einen Moment':n?online&&g?`${euro(g)} online bezahlen`:`Für ${euro(g)} bestellen`:'Bestellen';$('bestellen').disabled=!!zahlt||!fertig&&!n;
+ $('kassezu').lastElementChild.textContent=fertig?'Zurück zur Seite':'Zurück zur Karte';
  $('demo').textContent=fertig?'Das war nur eine Demo. Die Bar gibt es nicht, es wurde nichts verschickt und nichts abgebucht.':'Demo: Die Bar ist erfunden. Es wird nichts verschickt und kein Geld abgebucht.';ring()};
 /* Die Seite öffnet sich als Kreis aus dem Knopf heraus und schließt sich wieder dorthin */
 const kreis=(auf)=>ruhig.matches?Promise.resolve():kasse.animate({clipPath:[`circle(0px at ${herkunft[0]}px ${herkunft[1]}px)`,`circle(${Math.hypot(innerWidth,innerHeight)}px at ${herkunft[0]}px ${herkunft[1]}px)`]},{duration:auf?750:480,easing:auf?'cubic-bezier(.5,0,.1,1)':'cubic-bezier(.4,0,.6,1)',direction:auf?'normal':'reverse'}).finished.catch(()=>{});
 let schliesst=false;
+/* Stadtplan und Adresse gibt es nur einmal. Nach dem Bestellen stehen sie unter der Bestellung, ein leerer Platzhalter hält die Seite dahinter ruhig. */
+const ort=$('ort'),besuch=$('besuch'),platz=document.createElement('div');
+const imBild=(...e)=>e.some(x=>{const k=x.getBoundingClientRect();return k.height&&k.bottom>0&&k.top<innerHeight});
+const umzug=()=>{if(platz.isConnected)return;platz.style.height=besuch.getBoundingClientRect().bottom-ort.getBoundingClientRect().top+'px';ort.before(platz);$('ende').before(ort,besuch)};
+const heim=()=>{if(platz.isConnected)platz.replaceWith(ort,besuch)};
+/* „So kommst du hin“ fährt langsam durch den Kartenflug. Wer selbst scrollt oder tippt, übernimmt sofort. */
+let fahrt=0;const halt=()=>{cancelAnimationFrame(fahrt);fahrt=0};
+for(const t of['wheel','touchstart','pointerdown','keydown'])kasse.addEventListener(t,halt,{passive:true});
+const hin=()=>{halt();const a=kasse.scrollTop,k=ort.getBoundingClientRect(),titel=ort.querySelector('h2');titel.tabIndex=-1;titel.focus({preventScroll:true});
+ if(ruhig.matches||ort.hidden){kasse.scrollTop=a+(ort.hidden?besuch.getBoundingClientRect():k).top;return}
+ const weit=k.bottom-innerHeight,t0=performance.now();
+ const schritt=t=>{const q=Math.min(1,Math.max(0,(t-t0)/3600));kasse.scrollTop=a+weit*(.5-.5*Math.cos(q*Math.PI));fahrt=q<1?requestAnimationFrame(schritt):0};fahrt=requestAnimationFrame(schritt)};
 const auf=()=>{if(kasse.open)return;const k=$('runde').querySelector('button')?.getBoundingClientRect();if(k)herkunft=[k.x+k.width/2,k.y+k.height/2];
  seite();kasse.showModal();kasse.scrollTop=0;$('kassentitel').focus({preventScroll:true});kreis(true);takt=setInterval(ring,1000);try{history.pushState({kasse:1},'')}catch{}};
-const zu=async(zurueck=true)=>{if(!kasse.open||schliesst)return;schliesst=true;await kreis(false);kasse.close();schliesst=false;clearInterval(takt);clearTimeout(zahlt);zahlt=0;fertig=null;alle();summe();
+const zu=async(zurueck=true)=>{if(!kasse.open||schliesst)return;schliesst=true;halt();if(imBild(platz)&&!imBild(ort,besuch))heim();await kreis(false);kasse.close();heim();schliesst=false;clearInterval(takt);clearTimeout(zahlt);zahlt=0;fertig=null;alle();summe();
  if(zurueck&&history.state?.kasse)try{history.back()}catch{}};
 addEventListener('popstate',()=>zu(false));
-kasse.oncancel=e=>{e.preventDefault();zu()};$('kassezu').onclick=()=>zu();
+kasse.oncancel=e=>{e.preventDefault();zu()};$('kassezu').onclick=$('ende').firstElementChild.onclick=()=>zu();
 $('runde').onclick=e=>{if(e.target.closest('button'))auf()};
 $('posten').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=b.closest('li').dataset.k,d=b.dataset.d;lege(k,+d);seite();
  [...$('posten').children].find(l=>l.dataset.k===k)?.querySelector(`[data-d="${d}"]`).focus()};
@@ -659,8 +680,8 @@ $('leeren').onclick=()=>{korb.clear();seite();$('kassentitel').focus()};
 const druecke=(k,b)=>{for(const x of k)x.setAttribute('aria-pressed',x===b)};
 $('zahlwo').onclick=e=>{const b=e.target.closest('button');if(!b)return;const k=[...$('zahlwo').querySelectorAll('button')];druecke(k,b);online=b===k[0];$('zahlwo').classList.toggle('pflanze',!online);seite()};
 $('zahlart').onclick=e=>{const b=e.target.closest('button');if(b){druecke($('zahlart').children,b);zahlart=b.dataset.n}};
-$('bestellen').onclick=()=>{if(fertig)return zu();if(online&&kosten()){zahlt=setTimeout(()=>{zahlt=0;bestelle(zahlart)},2000);seite();$('ring').scrollIntoView({block:'nearest',behavior:ruhig.matches?'auto':'smooth'})}else bestelle()};
-const bestelle=bezahlt=>{const g=beginn();ring();fertig={bezahlt,um:new Date(+g.von+min*6e4),teile:teile(),nummer:10+Math.floor(Math.random()*90)};korb.clear();seite();kasse.scrollTo({top:0,behavior:ruhig.matches?'auto':'smooth'});$('kassentitel').focus({preventScroll:true})};
+$('bestellen').onclick=()=>{if(fertig)return hin();if(online&&kosten()){zahlt=setTimeout(()=>{zahlt=0;bestelle(zahlart)},2000);seite();$('ring').scrollIntoView({block:'nearest',behavior:ruhig.matches?'auto':'smooth'})}else bestelle()};
+const bestelle=bezahlt=>{const g=beginn();ring();fertig={bezahlt,um:new Date(+g.von+min*6e4),teile:teile(),nummer:10+Math.floor(Math.random()*90)};korb.clear();seite();umzug();kasse.scrollTo({top:0,behavior:ruhig.matches?'auto':'smooth'});$('kassentitel').focus({preventScroll:true})};
 /* Ring drehen: ziehen rastet in 5er-Schritten ein, Knöpfe und Pfeiltasten gehen minutenweise */
 const setze=m=>{min=m;ring()};let roh=15;
 const dreh=e=>{const k=$('ring').getBoundingClientRect();let m=Math.round(((Math.atan2(e.clientX-k.x-k.width/2,k.y+k.height/2-e.clientY)*180/Math.PI+360)%360)/30)*5;
@@ -820,12 +841,12 @@ const bild=j=>{rahmen=0;
  zuletzt=j;const d=ziel-p;p=Math.abs(d)<.0008?ziel:p+d*.16;let r=p!==ziel;for(const k in soll){const e=soll[k]-hand[k];if(Math.abs(e)>(k==='z'?.002:.2)){hand[k]+=e*.2;r=true}else hand[k]=soll[k]}
  const d2=min(r?fein:2,devicePixelRatio||1);if(d2!==dichte){dichte=d2;gross()}else male();if(r)los()};
 const los=()=>{rahmen||=requestAnimationFrame(bild)};
-const lesen=()=>{if(!bewegt)return;const k=ort.getBoundingClientRect();if(k.bottom<-200||k.top>innerHeight+200)return;ziel=klemm(-k.top/(k.height-innerHeight)*1.12);if(ziel<.9){soll.x=soll.y=0;soll.z=1}if(ziel!==p)los()};
+const lesen=()=>{if(!bewegt)return;const k=ort.getBoundingClientRect();if(k.top>innerHeight+40&&p){p=ziel=0;los();return}if(k.bottom<-200||k.top>innerHeight+200)return;ziel=klemm(-k.top/(k.height-innerHeight)*1.12);if(ziel<.9){soll.x=soll.y=0;soll.z=1}if(ziel!==p)los()};
 const gross=()=>{const d=dichte;B=plan.clientWidth;H=plan.clientHeight;plan.width=B*d;plan.height=H*d;x.setTransform(d,0,0,d,0,0);farben();male()};
 new ResizeObserver(gross).observe(plan);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',gross);
 new MutationObserver(gross).observe(document.documentElement,{attributeFilter:['data-theme']});
 document.fonts?.load('200 40px Geologica','93°').then(()=>document.fonts.load('400 14px Geologica','Straße')).then(gross).catch(()=>{});
-addEventListener('scroll',lesen,{passive:true});lesen();
+addEventListener('scroll',lesen,{passive:true,capture:true});lesen();   /* capture: auch das Scrollen in der Bestellseite */
 
 /* Bedienen: mit der Maus ziehen, am Handy mit zwei Fingern (ein Finger scrollt die Seite), dazu Knöpfe */
 const grenze=()=>{soll.z=klemm(soll.z,.45,2.6);const h=hypot(soll.x,soll.y);if(h>800){soll.x*=800/h;soll.y*=800/h}};
