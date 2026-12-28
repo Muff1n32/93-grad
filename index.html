@@ -194,7 +194,7 @@ input[type=range]::-moz-range-thumb{width:32px;height:32px;border:0;border-radiu
 .js .ort{height:calc(100svh + var(--flug))}
 .ort .blick{position:relative;height:100svh;min-height:480px;overflow:clip}
 .js .ort .blick{position:sticky;top:0}
-.ort canvas{display:block;width:100%;height:100%;touch-action:pan-y}
+.ort canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:pan-y}
 .fertig canvas{cursor:grab}.fertig canvas:active{cursor:grabbing}
 .ort .titel{position:absolute;inset:0 0 auto;padding-top:clamp(30px,7svh,72px);pointer-events:none;opacity:var(--titel)}
 .ort .titel p{margin-top:12px;color:var(--leise);font-size:18px}
@@ -443,6 +443,7 @@ html:has(.kasse[open]){overflow:hidden}
 
 <section class="ort" id="ort">
   <div class="blick">
+    <canvas id="stadt" aria-hidden="true"></canvas>
     <canvas id="plan" role="img" aria-label="Stadtplan: Die 93 Grad Kaffeebar liegt in Paris, 15 Rue Dupont des Loges, neun Minuten zu Fuß vom Eiffelturm"></canvas>
     <div class="titel rand"><h2>Gleich beim Eiffelturm</h2><p>Neun Minuten zu Fuß</p></div>
     <a class="quelle" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap-Mitwirkende</a>
@@ -548,6 +549,7 @@ html:has(.kasse[open]){overflow:hidden}
 <footer class="rand"><span>93 Grad Kaffeebar</span><span>Übungsprojekt: Bar und Preise sind erfunden, an dieser Adresse gibt es sie nicht.</span></footer>
 
 <script src="paris.js"></script>
+<script src="earcut.min.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -694,20 +696,15 @@ $('minuten').onclick=e=>{const b=e.target.closest('button');if(b)setze(min+(b===
 
 /* Stadtplan: Beim Scrollen fliegt die Kamera in das Gradzeichen hinein, darunter liegt das echte Viertel in Paris.
    Der Ring zieht sich um die Bar zusammen, die Häuser wachsen hoch, der Eiffelturm steht auf, dann erscheint der Pin.
-   Maße in Metern, die Bar ist (0,0), x zeigt nach Osten, y nach Süden. Die Daten stehen in paris.js. */
-if(typeof PARIS==='undefined')$('ort').hidden=true;else{
-const ort=$('ort'),plan=$('plan'),x=plan.getContext('2d'),{PI,sin,cos,hypot,min,max,atan2}=Math;
+   Maße in Metern, die Bar ist (0,0), x zeigt nach Osten, y nach Süden. Die Daten stehen in paris.js.
+   Zwei Ebenen: #stadt zeichnet die Grafikkarte (Boden, Häuser, Bäume, Turm, Weg), #plan darüber zeigt Ring, Pin und Namen. */
+if(typeof PARIS==='undefined'||typeof earcut==='undefined')$('ort').hidden=true;else{
+const ort=$('ort'),plan=$('plan'),stadt=$('stadt'),x=plan.getContext('2d'),{PI,sin,cos,hypot,min,max,atan2}=Math;
 const bewegt=document.documentElement.classList.contains('js');
 const RING=400,RAND=1300,NEIGUNG=.92,TURM=PARIS.turm;
 const klemm=(v,a=0,b=1)=>min(b,max(a,v)),weich=(p,a,b)=>{const t=klemm((p-a)/(b-a));return t*t*(3-2*t)},misch=(a,b,t)=>a+(b-a)*t;
 const punkte=t=>{const z=t.split(','),o=[];let a=0,b=0;for(let i=0;i<z.length;i+=2)o.push([(a+=+z[i])/2,(b+=+z[i+1])/2]);return o};
-const kacheln=l=>l.map(([i,j,...q])=>({m:[(i+.5)*PARIS.kachel,(j+.5)*PARIS.kachel],q:q.map(punkte)}));
-const boden={gruen:kacheln(PARIS.gruen),wasser:kacheln(PARIS.wasser),neben:kacheln(PARIS.neben),haupt:kacheln(PARIS.haupt)};
-let cafe;
-const haeuser=PARIS.haus.map(([h,art,...r])=>{const g=r.map(punkte),a=g[0],m=[0,1].map(k=>(min(...a.map(q=>q[k]))+max(...a.map(q=>q[k])))/2);
- const o={g,h,art,m,r:max(...a.map(q=>hypot(q[0]-m[0],q[1]-m[1]))),fern:hypot(...m),
-  ton:g.map(k=>k.map((q,i)=>{const n=k[(i+1)%k.length],l=hypot(n[0]-q[0],n[1]-q[1])||1;return klemm(.5+.5*((n[1]-q[1])*.35-(n[0]-q[0])*.94)/l)}))};
- if(art)cafe=o;return o});
+const cafe=(()=>{const h=PARIS.haus.find(h=>h[1]===1),g=punkte(h[2]);return{h:h[0],m:[0,1].map(k=>(min(...g.map(q=>q[k]))+max(...g.map(q=>q[k])))/2)}})();
 let saat=93;const zufall=()=>(saat=saat*16807%2147483647)/2147483647;
 const baeume=punkte(PARIS.baum).map(m=>({m,r:3.4+zufall()*1.8,fern:hypot(...m)}));
 const weg=punkte(PARIS.weg),laenge=weg.map((q,i)=>i?hypot(q[0]-weg[i-1][0],q[1]-weg[i-1][1]):0);laenge.forEach((_,i)=>i&&(laenge[i]+=laenge[i-1]));
@@ -720,99 +717,132 @@ const orte=[['Champ de Mars',[-319,377]],['Seine',[-560,-262]],['Pont de l’Alm
 const hell={bg:[255,255,255],weg:[255,255,255],land:[233,230,227],park:[211,223,201],wasser:[190,209,221],haupt:[248,234,214],ink:[26,18,16],dach:[247,245,243],wand:[[186,179,173],[224,219,214]],kaffee:[104,52,24],kwand:[[62,28,12],[92,44,20]],schatten:[214,209,204],baum:[170,192,154],licht:[193,210,179],turm:[112,99,90],text:'#6a605b',pin:'#6b3415',pinRgb:[107,52,21],pinText:'#fff'};
 const dunkel={bg:[20,13,10],weg:[62,50,43],land:[33,25,21],park:[38,45,31],wasser:[18,32,40],haupt:[92,68,48],ink:[245,239,235],dach:[78,65,57],wand:[[40,31,27],[60,49,43]],kaffee:[224,164,108],kwand:[[140,92,54],[182,126,78]],schatten:[25,18,14],baum:[56,68,45],licht:[72,86,58],turm:[196,172,150],text:'#cfc4bd',pin:'#e0a46c',pinRgb:[224,164,108],pinText:'#1c0a04'};
 const rgb=(a,b=a,t=0)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*t))})`;
-let F;const farben=()=>{const c=getComputedStyle(document.body).backgroundColor.match(/\d+/g);F=+c[0]>128?hell:dunkel;for(const h of haeuser){const w=h.art===1?F.kwand:F.wand;h.f=h.ton.map(k=>k.map(t=>rgb(w[0],w[1],Math.round(t*12)/12)))}};
+let F;const farben=()=>{const c=getComputedStyle(document.body).backgroundColor.match(/\d+/g);F=+c[0]>128?hell:dunkel};
 
-let B,H,p=bewegt?0:1,ziel=p,rahmen=0,fein=2,dichte=min(2,devicePixelRatio||1),zuletzt=0,langsam=0;
+let B,H,p=bewegt?0:1,ziel=p,rahmen=0,fein=2,dichte=0,zuletzt=0,langsam=0;
 /* was der Mensch selbst verschiebt: x, y in Metern, z als Faktor */
 const hand={x:0,y:0,z:1},soll={x:0,y:0,z:1};
 let s,cn,sn,cd,sd,ax,ay,fx,fy,A,tiefe=1;
-/* Punkt in der Stadt auf den Bildschirm: verschieben, drehen, neigen, Perspektive */
+/* Punkt in der Stadt auf den Bildschirm: verschieben, drehen, neigen, Perspektive. Der Shader rechnet genauso (lage). */
 const pr=(a,b,z=0)=>{const u=(a-fx)*s,v=(b-fy)*s,X=u*cd-v*sd,Y=u*sd+v*cd;z*=s;tiefe=A/max(A*.1,A-Y*sn-z*cn);return[ax+X*tiefe,ay+(Y*cn-z*sn)*tiefe]};
 const form=(g,z=0)=>{for(let i=0;i<g.length;i++){const q=pr(g[i][0],g[i][1],z);i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1])}};
-const fuell=(l,f,z)=>{x.beginPath();for(const g of l)form(g,z);x.fillStyle=f;x.fill('evenodd')};
-const drin=(m,r)=>{const u=(m[0]-fx)*s,v=(m[1]-fy)*s,Y=u*sd+v*cd;if(A-(Y-r*s)*sn<A*.14)return false;const q=pr(...m),k=r*s*max(tiefe,A/max(A*.14,A-(Y+r*s)*sn))+20;return q[0]>-k&&q[0]<B+k&&q[1]>-k&&q[1]<H+k};
 const schrift=(t,q,g,a='center')=>{x.font=`${g>14?450:400} ${g}px Geologica,Arial,sans-serif`;x.textAlign=a;x.textBaseline='middle';x.lineJoin='round';x.lineWidth=4.5;x.strokeStyle=rgb(F.bg);x.strokeText(t,...q);x.fillText(t,...q)};
 const amWeg=(t,f,g)=>{let l=[];for(let i=0;i<=24;i++)l.push(pr(...f(i/24)));const n=24;if(l[n][0]<l[0][0])l.reverse();const d=[0];for(let i=1;i<=n;i++)d.push(d[i-1]+hypot(l[i][0]-l[i-1][0],l[i][1]-l[i-1][1]));
  x.font=`400 ${g}px Geologica,Arial,sans-serif`;x.textAlign='center';x.textBaseline='middle';x.lineJoin='round';const bu=[...t],w=bu.map(c=>x.measureText(c).width+.6),ges=w.reduce((a,b)=>a+b);if(ges>d[n]*1.02)return;let o=(d[n]-ges)/2;
  const st=bu.map((c,i)=>{const m=o+w[i]/2;o+=w[i];let j=1;while(j<n&&d[j]<m)j++;const k=(m-d[j-1])/(d[j]-d[j-1]||1);return[c,misch(l[j-1][0],l[j][0],k),misch(l[j-1][1],l[j][1],k),atan2(l[j][1]-l[j-1][1],l[j][0]-l[j-1][0])]});
  for(const art of[0,1])for(const[c,a,b,r]of st){x.save();x.translate(a,b);x.rotate(r);if(art)x.fillText(c,0,0);else{x.lineWidth=4;x.strokeStyle=rgb(F.bg);x.strokeText(c,0,0)}x.restore()}};
-const strecke=(bis,eins)=>{if(eins)x.beginPath();const e=laenge.at(-1)*bis;let i=1;x.lineCap=x.lineJoin='round';let v=pr(...weg[0]),q=v;for(;i<weg.length&&laenge[i-1]<e;i++){const k=min(1,(e-laenge[i-1])/(laenge[i]-laenge[i-1]||1));q=pr(misch(weg[i-1][0],weg[i][0],k),misch(weg[i-1][1],weg[i][1],k));if(eins)i>1?x.lineTo(...q):(x.moveTo(...v),x.lineTo(...q));else{x.lineWidth=max(4,7*s*tiefe);x.beginPath();x.moveTo(...v);x.lineTo(...q);x.stroke()}v=q}if(eins){x.lineWidth=max(3.5,5.5*s);x.stroke()}return q};
+const wegbis=t=>{const e=laenge.at(-1)*t;let i=1;while(i<weg.length-1&&laenge[i]<e)i++;const k=(e-laenge[i-1])/(laenge[i]-laenge[i-1]);return[misch(weg[i-1][0],weg[i][0],k),misch(weg[i-1][1],weg[i][1],k)]};
+
+/* ===== Stadt auf der Grafikkarte. Die Formen werden einmal in Dreiecke zerlegt und hochgeladen, danach ändert sich nur die Kamera. ===== */
+const gl=stadt.getContext('webgl2',{antialias:true,alpha:false,stencil:true});if(!gl)ort.hidden=true;   /* ohne WebGL bleibt die Adresse darunter */
+const LAGE=`#version 300 es
+precision highp float;uniform vec4 dreh,ort;uniform vec3 mass;uniform vec2 bild;   // cn,sn,cd,sd | fx,fy,ax,ay | s,A,p
+vec4 lage(vec3 q){vec2 u=(q.xy-ort.xy)*mass.x;float z=q.z*mass.x,X=u.x*dreh.z-u.y*dreh.w,Y=u.x*dreh.w+u.y*dreh.z,w=(mass.y-Y*dreh.y-z*dreh.x)/mass.y;
+ return vec4((ort.z*w+X)/bild.x*2.-w,w-(ort.w*w+Y*dreh.x-z*dreh.y)/bild.y*2.,(12.1*w-2.4)/11.9,w);}
+float weich(float a,float b){return smoothstep(a,b,mass.z);}
+float hoch(float fern){float k=clamp(fern/900.,0.,1.);return weich(.48+.1*k,.68+.08*k);}
+`;
+const DUNST=`#version 300 es
+precision highp float;uniform vec3 bg;uniform vec3 dunst;out vec4 o;   // Stärke, Höhe der Dunstkante, Bildhöhe (Pixel)
+float nebel(){float y=(dunst.z-gl_FragCoord.y)/dunst.y;return dunst.x*(y<.4?mix(1.,.95,y/.4):y<.64?mix(.95,.6,(y-.4)/.24):mix(.6,0.,clamp((y-.64)/.36,0.,1.)));}
+float rand(vec2 q){return 1.-clamp((length(q)-1010.)/270.,0.,1.);}
+`;
+/* Art: 0 Land, 1 Park, 2 Wasser, 3 Straße, 4 große Straße, 5 Schatten, 6 Dach, 7 Dach der Bar, 8 Turmfläche, 9 Plattform, 10 bis 11 Wand (dunkel bis hell), 20 bis 21 Wand der Bar */
+const programme={
+ netz:[LAGE+`in vec4 q;in float art;uniform float steht;uniform vec3 F[10],W[4];out vec3 f;out vec3 wo;out float a;
+void main(){vec3 v=q.xyz;a=1.;if(art==5.)v=vec3(v.xy+vec2(-.2,-.55)*v.z*hoch(q.w),0);else if(art==8.||art==9.){v.z*=steht;if(art==8.)a=.3;}else if(art>5.)v.z*=hoch(q.w);
+ f=art<10.?F[int(art+.5)]:art<15.?mix(W[0],W[1],art-10.):mix(W[2],W[3],art-20.);wo=vec3(q.xy,art==8.||art==9.?q.z:0.);gl_Position=lage(v);}`,
+ DUNST+`in vec3 f,wo;in float a;uniform float deck;
+void main(){float n=nebel()*(1.-.8*smoothstep(45.,60.,wo.z));o=vec4(mix(bg,mix(bg,f,rand(wo.xy)),1.-n),a*deck);}`],
+ baum:[LAGE+`in vec2 e;in vec3 m;uniform float gross;out vec2 k;out float r;out vec2 wo;
+void main(){vec4 q=lage(vec3(m.xy,m.z*1.3*gross));r=m.z*gross*mass.x/q.w;k=e*(1.+1./max(r,.5));wo=m.xy;q.xy+=k*r/bild*2.*q.w;gl_Position=r<.4?vec4(2,2,2,1):q;}`,
+ DUNST+`in vec2 k,wo;in float r;uniform vec3 dunkelt,licht;uniform float deck,punkt;
+void main(){float g=r*punkt,d=clamp((1.-length(k))*g+.5,0.,1.);if(d<.02)discard;float h=r>2.?clamp((.66-length(k-vec2(-.22,.25)))*g+.5,0.,1.):0.;
+ o=vec4(mix(mix(bg,mix(dunkelt,licht,h),rand(wo)),bg,nebel()),d*deck);}`],
+ linie:[LAGE+`in vec2 e;in vec4 a,b;in vec2 l;uniform vec4 art;uniform float steht;out vec2 k;out float laeng,halb,hz;   // art: Strich, bis, Punkt, Weg?
+void main(){float t=art.w>0.?clamp((art.y-l.x)/max(l.y-l.x,.01),0.,1.):1.,h=art.w>0.?.3:0.;
+ vec4 A=lage(vec3(a.xy,a.z*steht+h)),C=lage(vec3(mix(a.xyz,b.xyz,t)*vec3(1,1,steht)+vec3(0,0,h)));A.w=max(A.w,.1);C.w=max(C.w,.1);
+ vec2 P=A.xy/A.w*bild*.5,Q=C.xy/C.w*bild*.5,d=Q-P;laeng=length(d);d=laeng>.001?d/laeng:vec2(1,0);
+ vec4 q=e.x<.5?A:C;halb=.5*(art.w>0.?max(4.,7.*mass.x/q.w):art.x*a.w);float r=halb+1.;
+ vec2 z=(e.x<.5?P-d*r:Q+d*r)+vec2(-d.y,d.x)*e.y*r;k=vec2(e.x<.5?-r:laeng+r,e.y*r);hz=mix(a.z,b.z,e.x);
+ gl_Position=art.w>0.&&t<=0.?vec4(2,2,2,1):vec4(z/bild*2.*q.w,q.zw);}`,
+ DUNST+`in vec2 k;in float laeng,halb,hz;uniform vec3 f;uniform float deck,punkt;uniform vec4 art;
+void main(){float d=length(vec2(max(max(-k.x,k.x-laeng),0.),k.y)),c=clamp((halb-d)*punkt+.5,0.,1.);if(c<.05)discard;
+ float n=art.w>0.?0.:nebel()*(1.-.8*smoothstep(45.,60.,hz));o=vec4(mix(f,bg,n),c*deck);}`]};
 
 /* Eiffelturm: vier schräge Beine, ab der zweiten Plattform eine Säule. Höhe und halbe Breite in Metern */
 const lese=(t,z)=>{let i=1;while(i<t.length-1&&t[i][0]<z)i++;return misch(t[i-1][1],t[i][1],klemm((z-t[i-1][0])/(t[i][0]-t[i-1][0])))};
 const aussen=[[0,62],[28,47],[57,34],[86,24.5],[115,18.5],[150,13],[186,9.5],[222,7.2],[276,5]],dicke=[[0,25],[57,15],[115,10.5],[186,9.5]];
 const stufenZ=[0,14,28,43,57,71,86,100,115,132,150,168,186,204,222,240,258,276];
-const lokal=(a,b,z)=>pr(TURM[0]+(a-b)*.7071,TURM[1]+(a+b)*.7071,z);
-const turm=(k,ab,alpha)=>{
- if(k<.02)return;const zz=stufenZ.filter(z=>z>=ab),f=rgb(F.turm),strich=max(.55,s*.8),teile=[];
- const ecke=(sx,sy,i,z)=>{const o=lese(aussen,z),n=o-lese(dicke,z);return[[sx*o,sy*o],[sx*n,sy*o],[sx*n,sy*n],[sx*o,sy*n]][i]};
- for(const[sx,sy]of[[1,1],[1,-1],[-1,-1],[-1,1]])teile.push({z:zz.filter(z=>z<=186),e:(i,z)=>ecke(sx,sy,i,z),m:[sx*40,sy*40]});
- teile.push({z:zz.filter(z=>z>=186),e:(i,z)=>{const o=lese(aussen,z);return[[o,o],[-o,o],[-o,-o],[o,-o]][i]},m:[0,0]});
- const nah=t=>{const a=TURM[0]+(t.m[0]-t.m[1])*.7071,b=TURM[1]+(t.m[0]+t.m[1])*.7071;return a*sd+b*cd};
- x.strokeStyle=x.fillStyle=f;x.lineCap='butt';
- for(const t of teile.sort((a,b)=>nah(a)-nah(b))){if(t.z.length<2)continue;
-  const q=t.z.map(z=>[0,1,2,3].map(i=>lokal(...t.e(i,z),z*k)));
-  for(let i=0;i<4;i++){const j=(i+1)%4;x.globalAlpha=alpha*.3;x.beginPath();q.forEach((r,n)=>n?x.lineTo(...r[i]):x.moveTo(...r[i]));for(let n=q.length-1;n>=0;n--)x.lineTo(...q[n][j]);x.fill()}
-  x.globalAlpha=alpha*.85;x.lineWidth=strich;x.beginPath();
-  for(let i=0;i<4;i++){const j=(i+1)%4;for(let n=1;n<q.length;n++){x.moveTo(...q[n-1][i]);x.lineTo(...q[n][j]);x.moveTo(...q[n-1][j]);x.lineTo(...q[n][i]);x.moveTo(...q[n][i]);x.lineTo(...q[n][j])}}
-  x.stroke();x.lineWidth=strich*1.9;x.beginPath();for(let i=0;i<4;i++)q.forEach((r,n)=>n?x.lineTo(...r[i]):x.moveTo(...r[i]));x.stroke()}
- /* Bögen zwischen den Beinen */
- if(!ab){x.lineWidth=strich*2.4;x.beginPath();for(let r=0;r<4;r++)for(let i=0;i<=14;i++){const w=i/14*PI,z=9+32*sin(w),a=-cos(w)*37,o=lese(aussen,z)-1,q=[[a,o],[o,a],[a,-o],[-o,a]][r],c=lokal(...q,z*k);i?x.lineTo(...c):x.moveTo(...c)}x.stroke()}
- /* Plattformen und Spitze */
- x.globalAlpha=alpha;for(const[z,h,o]of[[57,6,37],[115,5,21],[276,7,8]]){if(z<ab)continue;const e=[[o,o],[-o,o],[-o,-o],[o,-o]],u=e.map(q=>lokal(...q,z*k)),v=e.map(q=>lokal(...q,(z+h)*k));for(let i=0;i<4;i++){const j=(i+1)%4;x.beginPath();x.moveTo(...u[i]);x.lineTo(...u[j]);x.lineTo(...v[j]);x.lineTo(...v[i]);x.fill()}}
- x.lineWidth=max(1.2,s*2.2);x.beginPath();x.moveTo(...lokal(0,0,283*k));x.lineTo(...lokal(0,0,330*k));x.stroke();x.globalAlpha=1};
+let G;
+const bauen=()=>{
+ const n=[],teile={},lini=[],T=(a,b,z=0)=>[TURM[0]+(a-b)*.7071,TURM[1]+(a+b)*.7071,z];
+ const ab=(name,f)=>{const a=n.length/6;f();teile[name]=[a,n.length/6-a]},eck=(q,z,fern,art)=>n.push(q[0],q[1],z,fern,art,0);
+ const flaeche=(ringe,z,fern,art)=>{const v=ringe.flat(),l=[];let i=0;for(const r of ringe.slice(0,-1))l.push(i+=r.length);for(const k of earcut.default(v.flat(),l.length?l:null))eck(v[k],z,fern,art)};
+ const inhalt=r=>r.reduce((a,q,i)=>{const m=r[(i+1)%r.length];return a+q[0]*m[1]-m[0]*q[1]},0);
+ /* Boden, von unten nach oben */
+ ab('boden',()=>{const k=kreis(RAND,72);k.forEach((q,i)=>[[0,0],q,k[(i+1)%72]].forEach(e=>eck(e,0,0,0)));
+  ['gruen','wasser','neben','haupt'].forEach((name,art)=>{for(const[,,...q]of PARIS[name]){let g=[];const fertig=()=>g.length&&flaeche(g,0,0,art+1);for(const r of q.map(punkte)){if(inhalt(r)>0){fertig();g=[r]}else g.push(r)}fertig()}})});
+ const haeuser=PARIS.haus.map(([h,art,...r])=>{const g=r.map(punkte),a=g[0];return{h,g,bar:art===1,fern:hypot(...[0,1].map(k=>(min(...a.map(q=>q[k]))+max(...a.map(q=>q[k])))/2))}});
+ const waende=(h,f)=>h.g.forEach(k=>k.forEach((q,i)=>f(q,k[(i+1)%k.length])));
+ ab('schatten',()=>{for(const h of haeuser)waende(h,(q,m)=>{for(const[e,z]of[[q,0],[m,0],[m,h.h],[q,0],[m,h.h],[q,h.h]])eck(e,z,h.fern,5)})});
+ ab('haus',()=>{for(const h of haeuser){waende(h,(q,m)=>{const l=hypot(m[0]-q[0],m[1]-q[1])||1,ton=klemm(.5+.5*((m[1]-q[1])*.35-(m[0]-q[0])*.94)/l)+(h.bar?20:10);for(const[e,z]of[[q,0],[m,0],[m,h.h],[q,0],[m,h.h],[q,h.h]])eck(e,z,h.fern,ton)});flaeche(h.g,h.h,h.fern,h.bar?7:6)}});
+ /* Turm: Flächen und Plattformen als Dreiecke, das Gitter als Linien [von, Strichstärke, bis, 0, Wegstück] */
+ const vier=(a,b,c,d,art)=>[a,b,c,a,c,d].forEach(q=>eck(q,q[2],0,art)),strich=(a,b,w)=>lini.push(...a,w,...b,0,0,0);
+ const beine=[[1,1],[1,-1],[-1,-1],[-1,1]].map(([sx,sy])=>stufenZ.filter(z=>z<=186).map(z=>{const o=lese(aussen,z),i=o-lese(dicke,z);return[T(sx*o,sy*o,z),T(sx*i,sy*o,z),T(sx*i,sy*i,z),T(sx*o,sy*i,z)]}));
+ beine.push(stufenZ.filter(z=>z>=186).map(z=>{const o=lese(aussen,z);return[T(o,o,z),T(-o,o,z),T(-o,-o,z),T(o,-o,z)]}));
+ for(const q of beine)for(let i=0;i<4;i++){const j=(i+1)%4;for(let k=1;k<q.length;k++){strich(q[k-1][i],q[k][j],1);strich(q[k-1][j],q[k][i],1);strich(q[k][i],q[k][j],1);strich(q[k-1][i],q[k][i],1.9)}}
+ for(let r=0;r<4;r++){let v;for(let i=0;i<=14;i++){const w=i/14*PI,z=9+32*sin(w),a=-cos(w)*37,o=lese(aussen,z)-1,q=T(...[[a,o],[o,a],[a,-o],[-o,a]][r],z);if(v)strich(v,q,2.4);v=q}}
+ strich(T(0,0,283),T(0,0,330),2.4);
+ ab('turm',()=>{for(const q of beine)for(let i=0;i<4;i++)for(let k=1;k<q.length;k++)vier(q[k-1][i],q[k-1][(i+1)%4],q[k][(i+1)%4],q[k][i],8);
+  for(const[z,h,o]of[[57,6,37],[115,5,21],[276,7,8]]){const e=[[o,o],[-o,o],[-o,-o],[o,-o]];e.forEach((q,i)=>{const m=e[(i+1)%4];vier(T(...q,z),T(...m,z),T(...m,z+h),T(...q,z+h),9)});vier(...e.map(q=>T(...q,z+h)),9)}});
+ const wegl=[];weg.forEach((q,i)=>i&&wegl.push(...weg[i-1],0,1,...q,0,0,laenge[i-1],laenge[i]));
+
+ const ruf={};for(const[name,q]of Object.entries(programme)){const r=gl.createProgram();q.forEach((t,i)=>{const c=gl.createShader(i?gl.FRAGMENT_SHADER:gl.VERTEX_SHADER);gl.shaderSource(c,t);gl.compileShader(c);if(!gl.getShaderParameter(c,gl.COMPILE_STATUS)&&!gl.isContextLost())console.warn(name,gl.getShaderInfoLog(c));gl.attachShader(r,c)});gl.linkProgram(r);
+  const u={};for(let i=gl.getProgramParameter(r,gl.ACTIVE_UNIFORMS);i-->0;){const k=gl.getActiveUniform(r,i).name.replace('[0]','');u[k]=gl.getUniformLocation(r,k)}ruf[name]={r,u}}
+ const puffer=d=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(d),gl.STATIC_DRAW)};
+ const feld=(name,k,g,schritt,ab,je)=>{const i=gl.getAttribLocation(ruf[name].r,k);gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,g,gl.FLOAT,false,schritt*4,ab*4);gl.vertexAttribDivisor(i,je)};
+ const satz=(name,f)=>{ruf[name].v=gl.createVertexArray();gl.bindVertexArray(ruf[name].v);f()};
+ satz('netz',()=>{puffer(n);feld('netz','q',4,6,0,0);feld('netz','art',1,6,4,0)});
+ satz('baum',()=>{puffer([-1,-1,1,-1,-1,1,1,1]);feld('baum','e',2,2,0,0);puffer(baeume.flatMap(b=>[...b.m,b.r]));feld('baum','m',3,3,0,1)});
+ const linien=d=>()=>{puffer([0,-1,0,1,1,-1,1,1]);feld('linie','e',2,2,0,0);puffer(d);feld('linie','a',4,10,0,1);feld('linie','b',4,10,4,1);feld('linie','l',2,10,8,1)};
+ satz('linie',linien(wegl));const wegfeld=ruf.linie.v;satz('linie',linien(lini));gl.bindVertexArray(null);
+ G={ruf,teile,wegfeld,turmlinien:lini.length/10}};
+
+const zeichne=()=>{
+ const W=stadt.width,h=stadt.height,punkt=W/B,da=weich(p,.18,.4),f3=c=>c.map(v=>v/255),bg=f3(F.bg);
+ gl.viewport(0,0,W,h);gl.clearColor(...bg,1);gl.depthMask(true);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT|gl.STENCIL_BUFFER_BIT);if(!da)return;
+ let u;const nimm=name=>{const q=G.ruf[name];u=q.u;gl.useProgram(q.r);gl.bindVertexArray(q.v);gl.uniform4f(u.dreh,cn,sn,cd,sd);gl.uniform4f(u.ort,fx,fy,ax,ay);gl.uniform3f(u.mass,s,A,p);gl.uniform2f(u.bild,B,H);
+  gl.uniform3f(u.bg,...bg);gl.uniform3f(u.dunst,weich(p,.5,.78),h*(B<700?.62:.56),h);if(u.steht)gl.uniform1f(u.steht,weich(p,.5,.74));if(u.punkt)gl.uniform1f(u.punkt,punkt)};
+ const stueck=(name,deck)=>{gl.uniform1f(u.deck,deck);gl.drawArrays(gl.TRIANGLES,...G.teile[name])};
+ gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);
+ nimm('netz');gl.uniform3fv(u.F,[F.land,F.park,F.wasser,F.weg,F.haupt,F.schatten,F.dach,F.kaffee,F.turm,F.turm].flatMap(f3));gl.uniform3fv(u.W,[...F.wand,...F.kwand].flatMap(f3));
+ stueck('boden',da);const auf=weich(p,.36,.5);if(!auf)return;
+ stueck('schatten',auf);gl.enable(gl.DEPTH_TEST);stueck('haus',auf);
+ nimm('baum');gl.uniform3f(u.dunkelt,...f3(F.baum));gl.uniform3f(u.licht,...f3(F.licht));gl.uniform1f(u.gross,weich(p,.5,.72));gl.uniform1f(u.deck,auf);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,baeume.length);
+ if(p>.5){gl.depthMask(false);nimm('netz');stueck('turm',auf);nimm('linie');gl.uniform3f(u.f,...f3(F.turm));gl.uniform1f(u.deck,.85*auf);gl.uniform4f(u.art,max(.55,s*.8),0,0,0);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,G.turmlinien)}
+ /* Weg: erst der sichtbare Teil, dann blass, was hinter Häusern liegt. Der Stencil verhindert doppelte Farbe an den Gelenken. */
+ const lauf=weich(p,.8,.96);
+ if(lauf){nimm('linie');gl.bindVertexArray(G.wegfeld);gl.uniform3f(u.f,...f3(F.pinRgb));gl.uniform4f(u.art,0,laenge.at(-1)*lauf,0,1);gl.enable(gl.STENCIL_TEST);gl.stencilFunc(gl.EQUAL,0,255);gl.stencilOp(gl.KEEP,gl.KEEP,gl.INCR);
+  for(const[t,deck]of[[gl.LEQUAL,1],[gl.GREATER,.34]]){gl.depthFunc(t);gl.uniform1f(u.deck,deck);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,weg.length-1)}gl.disable(gl.STENCIL_TEST)}
+ gl.bindVertexArray(null)};
 
 const male=()=>{
- const schmal=B<700,G=min(B*.42,H*.5),s0=.165*G/RING,s1=schmal?H*.00088:H*.00122,flug=weich(p,.08,.72),frei=weich(p,.9,1);
+ const schmal=B<700,G0=min(B*.42,H*.5),s0=.165*G0/RING,s1=schmal?H*.00088:H*.00122,flug=weich(p,.08,.72),frei=weich(p,.9,1);
  const zoom=s0*(s1/s0)**flug;
  s=zoom*misch(1,hand.z,frei);A=H*1.5;
  const nei=NEIGUNG*weich(p,.3,.74),dre=(schmal?1.8:2.04)*weich(p,.16,.78);cn=cos(nei);sn=sin(nei);cd=cos(dre);sd=sin(dre);
  fx=hand.x*frei;fy=hand.y*frei;
- ax=misch(B/2+G*.46,schmal?B*.36:B*.44,flug);ay=misch(H/2-G*.2,H*(schmal?.75:.77),flug);
- const stadt=weich(p,.18,.4),enge=weich(p,.42,.72);
- x.globalAlpha=1;x.fillStyle=rgb(F.bg);x.fillRect(0,0,B,H);
-
- /* Boden: Land, Parks, Wasser, Straßen. Am Rand läuft die Stadt weich aus. */
- if(stadt){
-  x.globalAlpha=stadt;fuell([kreis(RAND-4,72)],rgb(F.land));
-  const r=PARIS.kachel*.72;
-  for(const[n,f]of[['gruen',F.park],['wasser',F.wasser],['neben',F.weg],['haupt',F.haupt]])for(const k of boden[n])if(drin(k.m,r))fuell(k.q,rgb(f));
-  x.globalAlpha=1;for(let i=0;i<7;i++){x.globalAlpha=(i+1)/7;x.beginPath();form(kreis(1010+i*42,72));form(kreis(i===6?1500:1052+i*42.5,72));x.fillStyle=rgb(F.bg);x.fill('evenodd')}
- }
- x.globalAlpha=1;
+ ax=misch(B/2+G0*.46,schmal?B*.36:B*.44,flug);ay=misch(H/2-G0*.2,H*(schmal?.75:.77),flug);
+ if(G)zeichne();
+ const enge=weich(p,.42,.72);x.clearRect(0,0,B,H);
  /* Die 93 neben dem Ring, sie zieht beim Hineinfliegen vorbei */
  const zahl=1-weich(zoom/s0,1.2,2.1);
- if(zahl>0){x.globalAlpha=zahl;const g=G*zoom/s0,q=pr(0,0);x.font=`200 ${g}px Geologica,Arial,sans-serif`;x.letterSpacing=-g*.04+'px';x.textAlign='right';x.textBaseline='alphabetic';x.fillStyle=rgb(F.ink);x.fillText('93',q[0]-g*.2,q[1]+g*.55);x.letterSpacing='0px'}
+ if(zahl>0){x.globalAlpha=zahl;const g=G0*zoom/s0,q=pr(0,0);x.font=`200 ${g}px Geologica,Arial,sans-serif`;x.letterSpacing=-g*.04+'px';x.textAlign='right';x.textBaseline='alphabetic';x.fillStyle=rgb(F.ink);x.fillText('93',q[0]-g*.2,q[1]+g*.55);x.letterSpacing='0px'}
 
- const lauf=weich(p,.8,.96),steht=weich(p,.5,.74);
- x.strokeStyle=F.pin;
-
- /* Häuser, Bäume und Turm, von hinten nach vorne */
- const da=weich(p,.36,.5);
- if(da){
-  const l=[],zz=m=>(m[0]-fx)*sd+(m[1]-fy)*cd,dunstig=p>.78?H*(schmal?.62:.56)*.3:-1e9,mitBaum=s>.32;
-  for(const h of haeuser)if(drin(h.m,h.r)&&pr(h.m[0],h.m[1])[1]>dunstig){h.z=zz(h.m);h.w=weich(p,.48+.1*klemm(h.fern/900),.68+.08*klemm(h.fern/900));l.push(h)}
-  if(mitBaum)for(const b of baeume){const q=pr(b.m[0],b.m[1]);if(q[0]>-9&&q[0]<B+9&&q[1]>dunstig&&q[1]<H+9&&b.r*s*tiefe>.9){b.z=zz(b.m);l.push(b)}}
-  l.push({turm:1,z:zz(TURM)});
-  l.sort((a,b)=>a.z-b.z);
-  x.globalAlpha=da;x.fillStyle=rgb(F.schatten);
-  for(const h of l)if(h.g&&h.w>.02&&h.fern<(schmal?380:560)){const a=-h.h*h.w*.2,b=-h.h*h.w*.55,g=h.g[0];x.beginPath();for(let i=0;i<g.length;i++){const q=g[i],n=g[(i+1)%g.length],k=[q,n,[n[0]+a,n[1]+b],[q[0]+a,q[1]+b]];if((n[0]-q[0])*b-(n[1]-q[1])*a<0)k.reverse();form(k)}x.fill()}
-  if(lauf){x.globalAlpha=1;x.strokeStyle=F.pin;strecke(lauf)}
-  const dach=rgb(F.dach),kd=rgb(F.kaffee),bf=rgb(F.baum),bl=rgb(F.licht),gross=weich(p,.5,.72);
-  for(const h of l){
-   if(h.turm){turm(steht,0,da);continue}
-   x.globalAlpha=da*klemm((RAND-30-h.fern)/220);
-   if(!h.g){const[a,b]=pr(h.m[0],h.m[1],h.r*1.3*gross),r=h.r*s*tiefe*gross;if(r<.5)continue;x.fillStyle=bf;x.beginPath();x.arc(a,b,r,0,7);x.fill();if(r>2){x.fillStyle=bl;x.beginPath();x.arc(a-r*.22,b-r*.25,r*.66,0,7);x.fill()}continue}
-   const z=h.h*h.w,dachform=[];
-   h.g.forEach((g,k)=>{const n=g.length,o=g.map(q=>pr(q[0],q[1],z));dachform.push(o);if(z*s<1.2)return;const u=g.map(q=>pr(q[0],q[1]));
-    for(let i=0;i<n;i++){const j=(i+1)%n;if((u[j][0]-u[i][0])*(o[i][1]-u[i][1])-(u[j][1]-u[i][1])*(o[i][0]-u[i][0])<=0)continue;x.fillStyle=h.f[k][i];x.beginPath();x.moveTo(...u[i]);x.lineTo(...u[j]);x.lineTo(...o[j]);x.lineTo(...o[i]);x.fill()}});
-   x.fillStyle=h.art===1?kd:dach;x.beginPath();for(const o of dachform)o.forEach((q,i)=>i?x.lineTo(q[0],q[1]):x.moveTo(q[0],q[1]));x.fill('evenodd')}
-  x.globalAlpha=1}
- /* Dunst am Horizont, darüber steht der Titel. Der Turm ragt aus dem Dunst heraus. */
- const dunst=weich(p,.5,.78);
- if(dunst){const h=H*(schmal?.62:.56),g=x.createLinearGradient(0,0,0,h),c=F.bg.join();[[0,1],[.4,.95],[.64,.6],[1,0]].forEach(([a,b])=>g.addColorStop(a,`rgba(${c},${b})`));x.globalAlpha=dunst;x.fillStyle=g;x.fillRect(0,0,B,h);turm(steht,57,dunst*.8)}
- /* Weg vom Eiffelturm zur Bar */
- if(lauf){x.globalAlpha=.34;x.strokeStyle=F.pin;const q=strecke(lauf,true);x.globalAlpha=1;for(const[r,f]of[[8,F.pin],[4.5,rgb(F.bg)]])for(const m of lauf<1?[pr(...weg[0]),q]:[pr(...weg[0])]){x.fillStyle=f;x.beginPath();x.arc(...m,r,0,7);x.fill()}}
+ /* Anfang und Ende des Wegs */
+ const lauf=weich(p,.8,.96);
+ if(lauf)for(const[r,f]of[[8,F.pin],[4.5,rgb(F.bg)]])for(const m of lauf<1?[weg[0],wegbis(lauf)]:[weg[0]]){x.fillStyle=f;x.beginPath();x.arc(...pr(...m),r,0,7);x.fill()}
  /* Namen */
  const text=weich(p,.66,.8);
  if(text){const pin=pr(...cafe.m,cafe.h),oben=schmal?.42:.36;x.fillStyle=F.text;for(const[t,f]of namen){const m=pr(...f(.5));if(m[1]>H*oben&&m[1]<H+20&&m[0]>-80&&m[0]<B+80&&!(m[0]>pin[0]-60&&m[0]<pin[0]+270&&m[1]>pin[1]-115&&m[1]<pin[1]+14)){x.globalAlpha=text*klemm((m[1]/H-oben)*9);amWeg(t,f,klemm(13*tiefe**.5,11,15))}}
@@ -820,7 +850,7 @@ const male=()=>{
   {const m=pr(...weg[0]);x.globalAlpha=text;schrift('Eiffelturm',[m[0]-16,m[1]],14,'right')}}
  /* Der Ring aus dem Gradzeichen zieht sich um die Bar zusammen */
  const ringda=1-weich(p,.74,.8);
- if(ringda){const r=RING*(18/RING)**enge,d=misch(G*.052,4,weich(p,.12,.6))/s/(enge>.99?tiefe:1),z=cafe.h*enge,v=q=>[q[0]+cafe.m[0]*enge,q[1]+cafe.m[1]*enge];x.globalAlpha=ringda;x.beginPath();form(kreis(r+d/2,120).map(v),z);form(kreis(max(0,r-d/2),120).map(v),z);x.fillStyle=rgb(F.ink,F.pinRgb,weich(p,.2,.5));x.fill('evenodd')}
+ if(ringda){const r=RING*(18/RING)**enge,d=misch(G0*.052,4,weich(p,.12,.6))/s/(enge>.99?tiefe:1),z=cafe.h*enge,v=q=>[q[0]+cafe.m[0]*enge,q[1]+cafe.m[1]*enge];x.globalAlpha=ringda;x.beginPath();form(kreis(r+d/2,120).map(v),z);form(kreis(max(0,r-d/2),120).map(v),z);x.fillStyle=rgb(F.ink,F.pinRgb,weich(p,.2,.5));x.fill('evenodd')}
  /* Pin */
  const auf=klemm((p-.72)/.13);
  if(auf){
@@ -837,12 +867,19 @@ const male=()=>{
 };
 /* Bewegung läuft dem Scrollen weich hinterher und kommt dann zur Ruhe */
 const bild=j=>{rahmen=0;
- if(j-zuletzt>30&&j-zuletzt<400&&++langsam>14&&fein>1){fein=max(1,fein*.75);langsam=0}   /* schwaches Gerät: weniger Auflösung statt Ruckeln */
- zuletzt=j;const d=ziel-p;p=Math.abs(d)<.0008?ziel:p+d*.16;let r=p!==ziel;for(const k in soll){const e=soll[k]-hand[k];if(Math.abs(e)>(k==='z'?.002:.2)){hand[k]+=e*.2;r=true}else hand[k]=soll[k]}
- const d2=min(r?fein:2,devicePixelRatio||1);if(d2!==dichte){dichte=d2;gross()}else male();if(r)los()};
+ if(j-zuletzt>24&&j-zuletzt<400&&++langsam>10&&fein>.6){fein=max(.6,min(fein,dichte)*.75);langsam=0}   /* schwaches Gerät: weniger Auflösung statt Ruckeln */
+ const dt=j-zuletzt>150?1/60:(j-zuletzt)/1000,folge=t=>1-Math.exp(-dt*t);zuletzt=j;   /* nach Zeit, nicht nach Bildern: überall gleich schnell */
+ const d=ziel-p;p=Math.abs(d)<.0008?ziel:p+d*folge(10.5);let r=p!==ziel;for(const k in soll){const e=soll[k]-hand[k];if(Math.abs(e)>(k==='z'?.002:.2)){hand[k]+=e*folge(13.4);r=true}else hand[k]=soll[k]}
+ scharf(r);male();if(r)los()};
+/* In Bewegung darf die Stadt gröber sein, in Ruhe ist sie immer scharf. Ring, Pin und Namen bleiben scharf. */
+const scharf=r=>{const d=min(r?fein:2,devicePixelRatio||1);if(d!==dichte){dichte=d;stadt.width=B*d;stadt.height=H*d}};
 const los=()=>{rahmen||=requestAnimationFrame(bild)};
 const lesen=()=>{if(!bewegt)return;const k=ort.getBoundingClientRect();if(k.top>innerHeight+40&&p){p=ziel=0;los();return}if(k.bottom<-200||k.top>innerHeight+200)return;ziel=klemm(-k.top/(k.height-innerHeight)*1.12);if(ziel<.9){soll.x=soll.y=0;soll.z=1}if(ziel!==p)los()};
-const gross=()=>{const d=dichte;B=plan.clientWidth;H=plan.clientHeight;plan.width=B*d;plan.height=H*d;x.setTransform(d,0,0,d,0,0);farben();male()};
+const gross=()=>{const d=min(2,devicePixelRatio||1);B=plan.clientWidth;H=plan.clientHeight;if(!B)return;plan.width=B*d;plan.height=H*d;x.setTransform(d,0,0,d,0,0);dichte=0;scharf();farben();male()};
+/* Erst aufbauen, wenn der Browser Luft hat. Geht die Grafikkarte kurz verloren, wird neu aufgebaut. */
+const starten=()=>{if(G||!gl||gl.isContextLost())return;bauen();B?male():gross()};
+(window.requestIdleCallback||setTimeout)(starten,{timeout:2500});
+stadt.addEventListener('webglcontextlost',e=>{e.preventDefault();G=null});stadt.addEventListener('webglcontextrestored',starten);
 new ResizeObserver(gross).observe(plan);matchMedia('(prefers-color-scheme:dark)').addEventListener('change',gross);
 new MutationObserver(gross).observe(document.documentElement,{attributeFilter:['data-theme']});
 document.fonts?.load('200 40px Geologica','93°').then(()=>document.fonts.load('400 14px Geologica','Straße')).then(gross).catch(()=>{});
@@ -884,19 +921,27 @@ addEventListener('scroll',ziel,{passive:true});addEventListener('resize',ziel);z
 
 /* Drehteller: 61 Bilder, je 20 pro Vierteldrehung. Das Scrollen bestimmt das Getränk, die Drehung läuft dann wie ein Film. */
 {const ganz=$('getraenke'),weg=$('dreh'),cv=$('tellerbild'),x=cv.getContext('2d'),lis=[...$('regal').children],N=20;
-const dreh=[],halt=[];let jetzt=0,wohin=0,letzter=-1,roh=0,vor=0,klar=0,geladen=false;
-const name=n=>String(n).padStart(2,'0'),da=b=>b?.complete&&b.naturalWidth;
-const lade=()=>{if(geladen)return;geladen=true;
-  const hol=(liste,i,src)=>new Promise(r=>{const b=new Image();b.onload=b.onerror=r;b.src=src;liste[i]=b});
-  hol(halt,0,'bilder/teller/halt-0.jpg').then(()=>{male();return Promise.all([1,2,3].map(i=>hol(halt,i,`bilder/teller/halt-${i}.jpg`)))}).then(()=>{for(let i=0;i<=60;i++)hol(dreh,i,`bilder/teller/dreh-${name(i)}.jpg`)})};
-const zeichne=(b,a)=>{const W=cv.width,H=cv.height,breit=cv.clientWidth>700,s=Math.max(W/b.naturalWidth,H/b.naturalHeight)*(breit?1.12:1),w=b.naturalWidth*s,h=b.naturalHeight*s;
+const dreh=[],halt=[];let jetzt=0,wohin=0,letzter=-1,roh=0,vor=0,klar=0,liegt=-1,geladen=false;
+const name=n=>String(n).padStart(2,'0');
+/* Jedes Bild wird fertig entpackt bereitgelegt, sonst passiert das mitten in der Drehung und sie ruckelt */
+const hol=(liste,i,src)=>fetch(src).then(a=>a.ok?a.blob():Promise.reject()).then(createImageBitmap).then(b=>{liste[i]=b;male()}).catch(()=>{});
+const lade=async()=>{if(geladen)return;geladen=true;
+  await hol(halt,0,'bilder/teller/halt-0.jpg');await Promise.all([1,2,3].map(i=>hol(halt,i,`bilder/teller/halt-${i}.jpg`)));
+  let n=0;await Promise.all([1,2,3,4,5,6].map(async()=>{while(n<=60){const i=n++;await hol(dreh,i,`bilder/teller/dreh-${name(i)}.jpg`)}}))};
+const zeichne=(b,a)=>{const W=cv.width,H=cv.height,breit=cv.clientWidth>700,s=Math.max(W/b.width,H/b.height)*(breit?1.12:1),w=b.width*s,h=b.height*s;
   x.globalAlpha=a;x.drawImage(b,(W-w)/2,(H-h)*(breit?.72:.5),w,h);x.globalAlpha=1};
-const male=()=>{const d=Math.min(devicePixelRatio||1,2),W=Math.round(cv.clientWidth*d),H=Math.round(cv.clientHeight*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;x.imageSmoothingQuality='high'}
-  const f=Math.round(jetzt),steht=f%N===0&&jetzt===wohin*N,h=halt[f/N];
-  if(da(dreh[f])&&!(steht&&klar>=1))zeichne(dreh[f],1);else if(!da(dreh[f])&&!steht)return;
-  if(steht&&da(h))zeichne(h,da(dreh[f])?klar:1)};
-const lauf=t=>{const dt=Math.min((t-vor)/1000,.1);vor=t;const ziel=wohin*N,rest=ziel-jetzt;
-  if(rest){const tempo=24*Math.max(1,Math.abs(rest)/N);jetzt=Math.abs(rest)<=tempo*dt||!da(dreh[Math.round(jetzt)])?ziel:jetzt+Math.sign(rest)*tempo*dt;klar=0}else klar=Math.min(1,klar+dt*5);
+const male=()=>{const f=Math.floor(jetzt),rest=jetzt-f,steht=jetzt===wohin*N,h=halt[f/N],b=dreh[f],B=cv.clientWidth,T=cv.clientHeight;
+  /* In der Drehung reicht die Auflösung der Drehbilder, in Ruhe zählt die des Bildschirms */
+  const d=Math.min(devicePixelRatio||1,2,steht||!b?2:1/Math.max(B/b.width,T/b.height)),W=Math.round(B*d),H=Math.round(T*d);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H;liegt=-1}x.imageSmoothingQuality=!steht?'low':klar<1?'medium':'high';
+  if(!b){if(steht&&h)zeichne(h,1);return}
+  if(!steht||!h){liegt=-1;zeichne(b,1);if(rest>.02&&dreh[f+1])zeichne(dreh[f+1],rest);return}   /* zwischen zwei Bildern weich überblenden */
+  /* Angekommen: das scharfe Standbild legt sich Schicht für Schicht über das letzte Drehbild */
+  if(klar>=1)zeichne(h,1);else{if(liegt<0||klar<liegt){zeichne(b,1);liegt=0}zeichne(h,(klar-liegt)/(1-liegt));liegt=klar}};
+/* Die Drehung läuft an, wird schneller und bremst sanft ab */
+let tempo=0;
+const lauf=t=>{const dt=Math.min((t-vor)/1000,.05);vor=t;const ziel=wohin*N,rest=ziel-jetzt;
+  if(rest){const soll=Math.sign(rest)*Math.min(75,4+Math.abs(rest)*6);tempo+=(soll-tempo)*Math.min(1,dt*12);const n=jetzt+tempo*dt;
+    if(!dreh[Math.round(jetzt)]||Math.abs(ziel-n)<.06||(ziel-n)*rest<0&&Math.sign(tempo)===Math.sign(rest)){jetzt=ziel;tempo=0}else jetzt=Math.min(60,Math.max(0,n));klar=0}else klar=Math.min(1,klar+dt*5);
   male();roh=rest||klar<1?requestAnimationFrame(lauf):0};
 const los=()=>{if(!roh){vor=performance.now();roh=requestAnimationFrame(lauf)}};
 const stell=()=>{const k=weg.getBoundingClientRect(),n=Math.min(3,Math.max(0,Math.round(-k.top/(k.height-innerHeight)*3)));
